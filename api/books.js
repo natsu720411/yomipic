@@ -1,4 +1,4 @@
-import { mangaCatalogQuerySeeds } from '../manga-catalog-data.js'
+import { mangaCatalog, mangaCatalogQuerySeeds } from '../manga-catalog-data.js'
 
 const themeSeeds = {
   'manga:恋愛': ['薫る花は凛と咲く', '君に届け', 'アオハライド', 'かぐや様は告らせたい', '山田くんとLv999の恋をする', 'ホリミヤ', 'うるわしの宵の月', '花野井くんと恋の病'],
@@ -187,6 +187,40 @@ export default async function handler(req, res) {
       }
 
       return data.items || []
+    }
+
+    const knownCatalogTitle = type === 'manga'
+      ? mangaCatalog.find((work) => cleanText(work.title) === cleanText(q))?.title || ''
+      : ''
+
+    if (knownCatalogTitle) {
+      let candidates = await requestGoogle(`intitle:${knownCatalogTitle}`, true, 20).catch(() => [])
+
+      if (candidates.filter((item) => rawGoogleImage(item?.volumeInfo)).length < 4) {
+        const extra = await requestGoogle(`${knownCatalogTitle} 1 漫画`, false, 20).catch(() => [])
+        const seen = new Set(candidates.map((item) => item.id))
+        candidates = [...candidates, ...extra.filter((item) => !seen.has(item.id))]
+      }
+
+      const scored = candidates
+        .map((item) => ({ item, score: candidateScore(item, knownCatalogTitle) }))
+        .filter(({ score }) => score >= 45)
+        .sort((a, b) => b.score - a.score)
+
+      const seen = new Set()
+      const items = scored
+        .map(({ item }) => normalize(item))
+        .filter((item) => {
+          if (seen.has(item.id)) return false
+          seen.add(item.id)
+          return true
+        })
+        .slice(0, 12)
+
+      if (items.length) {
+        res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=172800')
+        return res.status(200).json({ items, curated: true, knownTitle: true })
+      }
     }
 
     const curatedTitles = themeSeeds[`${type}:${q}`]
