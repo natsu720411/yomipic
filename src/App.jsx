@@ -212,6 +212,16 @@ function completedLengthText(work) {
 }
 
 
+function curatedSeriesInfo(type, title) {
+  const normalized = seriesTitle(title)
+  if (type === 'manga') {
+    const completed = completedMangaPicks.find((work) => seriesKey('manga', work.title) === seriesKey('manga', normalized))
+    if (completed) return { ...completed, type: 'manga', curated: true, completed: true }
+  }
+  const popular = popularSeries.find((work) => work.type === type && seriesKey(work.type, work.title) === seriesKey(type, normalized))
+  return popular ? { ...popular, curated: true } : null
+}
+
 function rankingHref(type) {
   return `/ranking/${type === 'novel' ? 'novel' : 'manga'}`
 }
@@ -354,11 +364,19 @@ function rowWork(row) {
   }
 }
 
-function Cover({ work, small = false }) {
+function Cover({ work, small = false, eager = false }) {
   if (work.image) {
     return (
       <div className={`cover cover-photo ${small ? 'cover-small' : ''}`}>
-        <img src={work.image} alt={`${work.title}の書影`} loading="lazy" decoding="async" />
+        <img
+          src={work.image}
+          alt={`${work.title}の書影`}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : 'auto'}
+          decoding="async"
+          width="240"
+          height="340"
+        />
       </div>
     )
   }
@@ -1042,6 +1060,14 @@ export default function App() {
     return combined.sort((a, b) => b.popularity - a.popularity)
   }, [communityWorks, starterByType, type, sort])
 
+  const weeklyTrendingWorks = useMemo(
+    () => [...works]
+      .filter((work) => work.type === 'manga' && Number(work.recent || 0) > 0)
+      .sort((a, b) => Number(b.recent || 0) - Number(a.recent || 0) || Number(b.popularity || 0) - Number(a.popularity || 0))
+      .slice(0, 10),
+    [works],
+  )
+
   const rankingIsEmpty = works.length === 0
 
   const bookshelfWorks = useMemo(() => {
@@ -1128,6 +1154,13 @@ export default function App() {
   const sortedDetailReviews = useMemo(
     () => sortReviewRows(detailReviews, detailReviewSort),
     [detailReviews, detailReviewSort],
+  )
+
+  const detailCompletedInfo = useMemo(
+    () => detailWork?.type === 'manga'
+      ? completedMangaPicks.find((work) => seriesKey('manga', work.title) === detailSeriesKey) || null
+      : null,
+    [detailWork, detailSeriesKey],
   )
 
   const detailRecommendations = useMemo(() => {
@@ -1262,14 +1295,18 @@ export default function App() {
         : completedIntentSeo?.metaDescription || `${pageRoute.guide.label}を探す特集ページ。${pageRoute.guide.description} 感想や「読みたい」数も比較できます。`
       : ''
     const seriesName = detailWork?.seriesTitle || detailWork?.title || (pageRoute.kind === 'series' ? pageRoute.title : '')
+    const seriesInfo = seriesName ? curatedSeriesInfo(detailWork?.type || pageRoute.type || type, seriesName) : null
     const seriesDescription = seriesName
-      ? `${seriesName}の感想・評価をヨミピクでチェック。巻ごとの反応を作品タイトル単位にまとめ、みんなのレビューや「読みたい」数を確認できます。`
+      ? seriesInfo?.completed
+        ? `${seriesName}（${seriesInfo.author}）は${seriesInfo.volumes}の完結漫画。${seriesInfo.category}。${seriesInfo.note} 感想・評価や似ている漫画も確認できます。`
+        : `${seriesName}の感想・評価をヨミピクでチェック。みんなのレビューや「読みたい」数、次に読むおすすめ作品を確認できます。`
       : ''
     const searchDescription = searchLabel
       ? `${searchLabel}をヨミピクで検索。実在する作品を探し、みんなの感想・評価・「読みたい」数を確認できます。`
       : homeDescription
 
     const isArbitrarySearch = !detailWork && hasSearched && query && pageRoute.kind === 'home'
+    const isThinUnknownSeries = Boolean(seriesName) && !seriesInfo
     const pageTitle = detailWork
       ? `${seriesName}の感想・評価｜ヨミピク`
       : pageRoute.kind === 'ranking'
@@ -1316,7 +1353,9 @@ export default function App() {
                 ? `${origin}/?q=${encodeURIComponent(query)}&type=${type}`
                 : `${origin}/`
 
-    const pageImage = detailWork?.image || `${origin}/favicon.svg`
+    const pageImage = seriesInfo?.completed
+      ? `${origin}/api/og?title=${encodeURIComponent(seriesName)}&meta=${encodeURIComponent(`${seriesInfo.volumes}｜${seriesInfo.category}`)}`
+      : detailWork?.image || `${origin}/api/og?title=${encodeURIComponent(pageTitle)}&meta=${encodeURIComponent('次に読む一冊が、きっと見つかる。')}`
 
     const setMeta = (selector, value) => {
       const element = document.querySelector(selector)
@@ -1340,7 +1379,7 @@ export default function App() {
 
     document.title = pageTitle
     setMeta('meta[name="description"]', pageDescription)
-    setMeta('meta[name="robots"]', isArbitrarySearch ? 'noindex,follow,max-image-preview:large' : 'index,follow,max-image-preview:large')
+    setMeta('meta[name="robots"]', (isArbitrarySearch || isThinUnknownSeries) ? 'noindex,follow,max-image-preview:large' : 'index,follow,max-image-preview:large')
     setMeta('meta[property="og:title"]', pageTitle)
     setMeta('meta[property="og:description"]', pageDescription)
     setMeta('meta[property="og:url"]', pageUrl)
@@ -1415,12 +1454,26 @@ export default function App() {
     if (pageRoute.kind === 'series') breadcrumbLabel = pageRoute.title || ''
     if (detailWork) breadcrumbLabel = seriesName
 
-    const breadcrumbItems = breadcrumbLabel
-      ? [
-          { '@type': 'ListItem', position: 1, name: 'ヨミピク', item: `${origin}/` },
-          { '@type': 'ListItem', position: 2, name: breadcrumbLabel, item: pageUrl },
-        ]
-      : []
+    let breadcrumbItems = []
+    if (breadcrumbLabel) {
+      breadcrumbItems = [{ '@type': 'ListItem', position: 1, name: 'ヨミピク', item: `${origin}/` }]
+      const isCompletedChild = pageRoute.kind === 'guide' && pageRoute.guide?.type === 'manga' && pageRoute.guide?.slug?.startsWith('completed-')
+      const isCompletedSeries = Boolean(seriesInfo?.completed)
+      if (isCompletedChild || isCompletedSeries) {
+        breadcrumbItems.push({
+          '@type': 'ListItem',
+          position: 2,
+          name: '完結漫画おすすめランキング100選',
+          item: `${origin}/guide/manga/completed`,
+        })
+      }
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: breadcrumbItems.length + 1,
+        name: breadcrumbLabel,
+        item: pageUrl,
+      })
+    }
 
     upsertJsonLd(
       'yomipic-breadcrumb-jsonld',
@@ -2058,7 +2111,7 @@ export default function App() {
                     onClick={(event) => { event.preventDefault(); openDetail(work) }}
                   >
                     <b>{index + 1}</b>
-                    <Cover work={work} small />
+                    <Cover work={work} small eager={index < 2} />
                     <div>
                       <small>{work.genre || '漫画'}</small>
                       <strong>{work.title}</strong>
@@ -2249,6 +2302,12 @@ export default function App() {
           <nav className="breadcrumbs" aria-label="パンくず">
             <a href="/">ヨミピク</a>
             <ChevronRight size={14} />
+            {pageRoute.kind === 'guide' && pageRoute.guide?.type === 'manga' && pageRoute.guide?.slug?.startsWith('completed-') && (
+              <>
+                <a href="/guide/manga/completed">完結漫画100選</a>
+                <ChevronRight size={14} />
+              </>
+            )}
             <span>
               {pageRoute.kind === 'ranking'
                 ? `${pageRoute.type === 'novel' ? '小説' : '漫画'}人気ランキング`
@@ -2698,7 +2757,7 @@ export default function App() {
                     onClick={(event) => { event.preventDefault(); openDetail(work) }}
                     aria-label={`${work.title}の詳細を見る`}
                   >
-                    <Cover work={work} />
+                    <Cover work={work} eager={index < 2} />
                   </a>
                   <div className="work-body">
                     <div className="work-meta">{work.seeded ? (work.type === 'manga' ? '2026人気候補 ・ ' : '定番候補 ・ ') : ''}{work.genre}</div>
@@ -2742,6 +2801,31 @@ export default function App() {
           )}
         </section>
 
+        {pageRoute.kind === 'home' && weeklyTrendingWorks.length > 0 && (
+          <section className="content-section weekly-trending-section" id="weekly-trending">
+            <div className="section-top">
+              <div>
+                <span className="section-kicker">TRENDING THIS WEEK</span>
+                <h2>今週、ヨミピクで伸びている漫画。</h2>
+                <p>直近7日間の「読みたい」と感想の増加をもとに、反応が伸びている作品だけを表示しています。</p>
+              </div>
+            </div>
+            <div className="weekly-trending-grid">
+              {weeklyTrendingWorks.map((work, index) => (
+                <a key={`weekly-${work.title}`} href={seriesHref(work)}>
+                  <b>{index + 1}</b>
+                  <div>
+                    <small>直近7日スコア {work.recent || 0}</small>
+                    <strong>{work.title}</strong>
+                    <span>{work.author || '著者情報なし'}</span>
+                  </div>
+                  <TrendingUp size={16} />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
         {pageRoute.kind === 'ranking' && (
           <section className="seo-guide-section" aria-labelledby="ranking-guide-title">
             <span className="section-kicker">HOW TO READ</span>
@@ -2754,6 +2838,10 @@ export default function App() {
               <article>
                 <h3>初期順位＋ヨミピク内の反応</h3>
                 <p>公開ランキングや販売動向を参考にした初期順位を土台に、ヨミピク内の反応が増えるほど順位が変化します。</p>
+              </article>
+              <article className="ranking-formula-card">
+                <h3>順位に反映する要素</h3>
+                <p>総合人気では初期スコアに「読みたい ×7」「感想 ×10」「直近7日の反応」を加えて順位を更新します。急上昇は直近7日の反応、高評価はレビュー平均を優先します。</p>
               </article>
               <article>
                 <h3>気になる作品は本棚へ</h3>
@@ -3088,9 +3176,14 @@ export default function App() {
           </div>
 
           <div className="detail-scroll">
+            <nav className="detail-breadcrumbs" aria-label="作品ページのパンくず">
+              <a href="/">ヨミピク</a><ChevronRight size={13} />
+              {detailCompletedInfo && <><a href="/guide/manga/completed">完結漫画100選</a><ChevronRight size={13} /></>}
+              <span>{detailWork.title}</span>
+            </nav>
             <section className="detail-hero">
               <div className="detail-cover-wrap">
-                <Cover work={detailWork} />
+                <Cover work={detailWork} eager />
               </div>
 
               <div className="detail-main">
@@ -3148,6 +3241,37 @@ export default function App() {
                 </div>
               </div>
             </section>
+
+            {(detailCompletedInfo || detailWork.description) && (
+              <section className="detail-guide-section">
+                <div className="detail-section-head">
+                  <div>
+                    <span className="section-kicker">ABOUT</span>
+                    <h2>{detailCompletedInfo ? `${detailWork.title}はどんな漫画？` : '作品について'}</h2>
+                  </div>
+                </div>
+                {detailCompletedInfo ? (
+                  <>
+                    <div className="detail-facts">
+                      <span>✅ 完結</span>
+                      <span>📚 {detailCompletedInfo.volumes}</span>
+                      <span>🏷 {detailCompletedInfo.category}</span>
+                      <span>⏱ {completedLengthText(detailCompletedInfo)}</span>
+                    </div>
+                    <p className="detail-guide-copy">{detailCompletedInfo.note}</p>
+                    {detailCompletedInfo.volumeNote && <p className="detail-volume-note">※ {detailCompletedInfo.volumeNote}</p>}
+                    <div className="detail-guide-links">
+                      <a href="/guide/manga/completed">完結漫画100選を見る</a>
+                      {completedIntentGuides.filter((guide) => guide.titles?.includes(detailCompletedInfo.title)).slice(0, 4).map((guide) => (
+                        <a key={guide.slug} href={guideHref(guide)}>{guide.emoji} {guide.label}</a>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="detail-guide-copy">{String(detailWork.description || '').replace(/<[^>]+>/g, '').slice(0, 420)}</p>
+                )}
+              </section>
+            )}
 
             <section className="detail-reviews-section">
               <div className="detail-section-head">

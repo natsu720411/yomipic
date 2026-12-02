@@ -39,11 +39,19 @@ const seriesPages = [
   ...baseSeriesPages,
   ...completedMangaPicks.map((work) => ({
     path: `series/manga/${work.title}`,
-    title: `${work.title}の感想・評価｜ヨミピク`,
-    description: `${work.title}（${work.author}）の感想・評価をチェック。完結${work.volumes}の情報やレビュー、「読みたい」数から次に読む漫画を探せます。`,
+    title: `${work.title}｜${work.volumes}・完結・感想・似ている漫画｜ヨミピク`,
+    description: `${work.title}（${work.author}）は${work.volumes}の完結漫画。${work.category}。${work.note} 感想・評価や似ている漫画も確認できます。`,
     type: 'manga',
     workTitle: work.title,
     author: work.author,
+    category: work.category,
+    volumes: work.volumes,
+    note: work.note,
+    volumeNote: work.volumeNote || '',
+    relatedTitles: completedMangaPicks
+      .filter((other) => other.title !== work.title && other.category === work.category)
+      .slice(0, 4)
+      .map((other) => other.title),
   })),
 ].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index)
 
@@ -160,10 +168,16 @@ function staticSeoPages() {
           {
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'ヨミピク', item: 'https://yomipic.vercel.app/' },
-              { '@type': 'ListItem', position: 2, name: breadcrumbLabel, item: url },
-            ],
+            itemListElement: page.path.startsWith('guide/manga/completed-') || page.volumes
+              ? [
+                  { '@type': 'ListItem', position: 1, name: 'ヨミピク', item: 'https://yomipic.vercel.app/' },
+                  { '@type': 'ListItem', position: 2, name: '完結漫画おすすめランキング100選', item: 'https://yomipic.vercel.app/guide/manga/completed' },
+                  { '@type': 'ListItem', position: 3, name: breadcrumbLabel, item: url },
+                ]
+              : [
+                  { '@type': 'ListItem', position: 1, name: 'ヨミピク', item: 'https://yomipic.vercel.app/' },
+                  { '@type': 'ListItem', position: 2, name: breadcrumbLabel, item: url },
+                ],
           },
         ]
 
@@ -190,6 +204,16 @@ function staticSeoPages() {
           .replace(/<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`)
           .replace(/<meta\s+name="twitter:description"[\s\S]*?>/i, `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`)
 
+        const ogMeta = page.volumes
+          ? `${page.volumes}｜${page.category || '完結漫画'}`
+          : page.path.startsWith('guide/manga/completed')
+            ? '完結漫画｜巻数・ジャンルから選べる'
+            : '次に読む一冊が、きっと見つかる。'
+        const ogImage = `https://yomipic.vercel.app/api/og?title=${encodeURIComponent(page.workTitle || page.title.replace(/｜ヨミピク$/, ''))}&meta=${encodeURIComponent(ogMeta)}`
+        html = html
+          .replace(/<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${ogImage}" />`)
+          .replace(/<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${ogImage}" />`)
+
         html = html.replace(
           '</head>',
           `    <link rel="canonical" href="${url}" />\n${jsonLd.map((data) => `    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('\n')}\n  </head>`
@@ -214,7 +238,9 @@ function staticSeoPages() {
           : page.path.startsWith('ranking/')
           ? 'ヨミピクでは巻ごとではなく作品タイトル単位でまとめています。公開されている人気情報を初期の参考にしながら、サイト内の「読みたい」や感想の反応もランキングに加えています。'
           : page.path.startsWith('series/')
-            ? '作品への感想や評価、「読みたい」の反応をシリーズ単位で確認できます。次に読む候補は、同じ種類のランキングやテーマ特集からも探せます。'
+            ? page.volumes
+              ? `${page.workTitle}は${page.volumes}の完結漫画です。${page.category}。${page.note}${page.volumeNote ? ` 巻数注記：${page.volumeNote}。` : ''} 同ジャンルの完結漫画やランキングから次の候補も探せます。`
+              : '作品への感想や評価、「読みたい」の反応をシリーズ単位で確認できます。次に読む候補は、同じ種類のランキングやテーマ特集からも探せます。'
             : '作品名だけでなく、ヨミピク内の感想や「読みたい」の反応も見ながら、今の気分に合う次の一冊を探せます。'
 
         const completedSupport = page.path === 'guide/manga/completed'
@@ -246,6 +272,17 @@ function staticSeoPages() {
             </section>`
           : ''
 
+        const seriesSupport = page.volumes
+          ? `
+            <section style="margin-top:30px;padding:22px;border:1px solid #e9e4ef;border-radius:16px">
+              <h2 style="font-size:22px;margin:0 0 10px">${escapeHtml(page.workTitle)}はどんな漫画？</h2>
+              <p style="margin:0;color:#625b6c;line-height:1.8"><strong>${escapeHtml(page.volumes)}</strong> ・ ${escapeHtml(page.category || '漫画')}。 ${escapeHtml(page.note || '')}</p>
+              ${page.volumeNote ? `<p style="margin:8px 0 0;color:#80778a;font-size:13px">※ ${escapeHtml(page.volumeNote)}</p>` : ''}
+              <p style="margin:14px 0 0"><a href="/guide/manga/completed">完結漫画100選を見る</a></p>
+              ${page.relatedTitles?.length ? `<h3 style="font-size:16px;margin:20px 0 8px">似ている完結漫画</h3><p style="margin:0;line-height:1.9">${page.relatedTitles.map((title) => `<a href="/series/manga/${encodeURIComponent(title)}" style="margin-right:12px">${escapeHtml(title)}</a>`).join('')}</p>` : ''}
+            </section>`
+          : ''
+
         const fallback = `
           <main style="max-width:920px;margin:0 auto;padding:56px 24px 80px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#211b2a">
             <p style="margin:0 0 10px;color:#7c3aed;font-weight:800;font-size:13px">ヨミピク</p>
@@ -254,6 +291,7 @@ function staticSeoPages() {
             <p style="margin:14px 0 0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(extraCopy)}</p>
             ${itemList}
             ${completedSupport}
+            ${seriesSupport}
             <nav aria-label="関連ページ" style="margin-top:38px;padding-top:22px;border-top:1px solid #e9e4ef">
               <strong style="display:block;margin-bottom:12px">関連ページ</strong>
               ${related}

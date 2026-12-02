@@ -98,6 +98,51 @@ if (!window.__yomipicHistoryEnhanced) {
       const result = original(...args)
       syncRouteMode()
       requestAnimationFrame(enhanceFooterAndReviews)
+
+function reportWebVital(name, value) {
+  if (typeof window.gtag !== 'function' || !Number.isFinite(value)) return
+  window.gtag('event', 'web_vital', {
+    metric_name: name,
+    metric_value: Math.round(value * 1000) / 1000,
+    event_category: 'Web Vitals',
+    non_interaction: true,
+  })
+}
+
+if ('PerformanceObserver' in window) {
+  try {
+    const lcpObserver = new PerformanceObserver((list) => {
+      const entries = list.getEntries()
+      const last = entries[entries.length - 1]
+      if (last) window.__yomipicLcp = last.startTime
+    })
+    lcpObserver.observe({ type: 'largest-contentful-paint', buffered: true })
+
+    let cls = 0
+    const clsObserver = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) cls += entry.value
+      }
+      window.__yomipicCls = cls
+    })
+    clsObserver.observe({ type: 'layout-shift', buffered: true })
+
+    const inpObserver = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        window.__yomipicInp = Math.max(window.__yomipicInp || 0, entry.duration || 0)
+      }
+    })
+    try { inpObserver.observe({ type: 'event', buffered: true, durationThreshold: 40 }) } catch {}
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden' || window.__yomipicVitalsSent) return
+      window.__yomipicVitalsSent = true
+      reportWebVital('LCP', window.__yomipicLcp || 0)
+      reportWebVital('CLS', window.__yomipicCls || 0)
+      reportWebVital('INP', window.__yomipicInp || 0)
+    })
+  } catch {}
+}
       return result
     }
   }

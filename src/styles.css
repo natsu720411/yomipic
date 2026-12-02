@@ -2751,3 +2751,118 @@ footer small { font-size: 10px; }
   .completed-summary-head { align-items:flex-start;flex-direction:column; }
   .completed-criteria-grid { grid-template-columns:1fr; }
 }
+
+
+/* SEO depth + CWV + trending */
+.content-section,
+.home-diagnosis,
+.completed-guide-section,
+.seo-guide-section,
+.detail-reviews-section,
+.detail-related-section,
+.detail-guide-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 800px;
+}
+.cover-photo {
+  aspect-ratio: 12 / 17;
+}
+.cover-photo img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.weekly-trending-section { padding-top:28px; padding-bottom:34px; }
+.weekly-trending-grid {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;
+}
+.weekly-trending-grid > a {
+  min-width:0;
+  padding:12px;
+  border:1px solid #e5dfeb;
+  border-radius:13px;
+  background:white;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:8px;
+  align-items:center;
+}
+.weekly-trending-grid > a > b {
+  width:26px;height:26px;border-radius:8px;
+  display:grid;place-items:center;
+  background:#f1e9ff;color:var(--purple);font-size:9px;
+}
+.weekly-trending-grid > a > div { min-width:0; }
+.weekly-trending-grid small { display:block;color:#9a90a2;font-size:8px; }
+.weekly-trending-grid strong { display:block;margin-top:2px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.weekly-trending-grid span { display:block;margin-top:2px;color:#948b9d;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.weekly-trending-grid svg { color:#e56f45; }
+.ranking-formula-card {
+  border-color:#d8c8e8 !important;
+  background:linear-gradient(180deg,#fcf9ff,#fff) !important;
+}
+.detail-breadcrumbs {
+  max-width:1180px;
+  margin:0 auto;
+  padding:14px 24px 0;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:#8e8596;
+  font-size:9px;
+  overflow:hidden;
+}
+.detail-breadcrumbs a { color:var(--purple);font-weight:800;white-space:nowrap; }
+.detail-breadcrumbs span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.detail-guide-section {
+  max-width:1000px;
+  margin:0 auto;
+  padding:28px 24px;
+  border-top:1px solid #ece6ef;
+}
+.detail-facts {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:14px;
+}
+.detail-facts span {
+  padding:7px 9px;
+  border:1px solid #dfd7e6;
+  border-radius:999px;
+  background:#faf8fc;
+  color:#62586c;
+  font-size:9px;
+  font-weight:900;
+}
+.detail-guide-copy {
+  margin:14px 0 0;
+  color:#665e70;
+  font-size:12px;
+  line-height:1.85;
+}
+.detail-volume-note { margin:7px 0 0;color:#968d9e;font-size:9px; }
+.detail-guide-links {
+  margin-top:14px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.detail-guide-links a {
+  padding:7px 9px;
+  border-radius:9px;
+  background:#f1e9ff;
+  color:var(--purple-dark);
+  font-size:9px;
+  font-weight:900;
+}
+@media (max-width:900px) {
+  .weekly-trending-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  .weekly-trending-grid { grid-template-columns:1fr; }
+  .detail-breadcrumbs { padding-left:16px;padding-right:16px; }
+  .detail-guide-section { padding:22px 16px; }
+}

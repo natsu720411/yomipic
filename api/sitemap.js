@@ -154,9 +154,7 @@ export default async function handler(req, res) {
       urlEntry('https://yomipic.vercel.app/', { lastmod: HOME_LASTMOD, changefreq: 'weekly', priority: '1.0' }),
       ...landingPages.map((path) => urlEntry(landingUrl(path), { lastmod: landingLastmod(path), priority: path.startsWith('/ranking/') ? '0.9' : '0.8' })),
       ...allStaticSeriesPages.map((path) => urlEntry(landingUrl(path), { lastmod: STATIC_LASTMOD, priority: '0.8' })),
-      ...[...detailPages.entries()].filter(([url]) => !allStaticSeriesPages.some((path) => landingUrl(path) === url)).map(([url, date]) =>
-        urlEntry(url, { lastmod: date ? date.toISOString().slice(0, 10) : undefined, priority: '0.7' })
-      ),
+      // User-created/unknown series pages stay accessible but are intentionally excluded from the sitemap until curated.
     ]
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`
