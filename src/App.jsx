@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
+import { mangaCatalog, mangaCatalogGroups } from '../manga-catalog-data.js'
 import {
   BookOpen,
   Search,
@@ -31,6 +32,10 @@ const discoveryTopics = [
   { slug: 'isekai', label: '異世界漫画', query: '異世界', type: 'manga', emoji: '🪄', description: '転生・召喚・異世界冒険など人気の異世界漫画を中心に探せます。' },
   { slug: 'sports', label: 'スポーツ漫画', query: 'スポーツ', type: 'manga', emoji: '🏐', description: 'バレー、サッカー、バスケなど熱いスポーツ漫画の定番作品を探せます。' },
   { slug: 'horror', label: 'ホラー漫画', query: 'ホラー', type: 'manga', emoji: '👻', description: '怪異、都市伝説、心理ホラーなど怖くて続きが気になる漫画を探せます。' },
+  { slug: 'battle', label: 'バトル漫画', query: 'バトル', type: 'manga', emoji: '🔥', description: '王道バトルからダークアクションまで、熱く読める漫画を探せます。' },
+  { slug: 'comedy', label: 'コメディ漫画', query: 'コメディ', type: 'manga', emoji: '😂', description: '日常系からギャグまで、気軽に笑える漫画を探せます。' },
+  { slug: 'sf', label: 'SF漫画', query: 'SF', type: 'manga', emoji: '🚀', description: '科学、宇宙、近未来をテーマにした漫画を探せます。' },
+  { slug: 'food', label: 'グルメ・仕事漫画', query: 'グルメ', type: 'manga', emoji: '🍳', description: '料理、仕事、職業をテーマにした漫画を探せます。' },
   { slug: 'romance', label: '恋愛小説', query: '恋愛', type: 'novel', emoji: '💗', description: '切ない恋から温かな恋愛まで、読み継がれる恋愛小説を探せます。' },
   { slug: 'youth', label: '青春小説', query: '青春', type: 'novel', emoji: '📚', description: '学生生活、友情、成長を描いた青春小説の定番作品を探せます。' },
   { slug: 'mystery', label: 'ミステリー小説', query: 'ミステリー', type: 'novel', emoji: '🕵️', description: '本格推理からサスペンスまで、人気のミステリー小説を探せます。' },
@@ -130,6 +135,7 @@ function resolveSearchTerm(term, type) {
   const pool = [
     ...popularSeries.filter((work) => work.type === type).map((work) => work.title),
     ...(type === 'manga' ? completedMangaPicks.map((work) => work.title) : []),
+    ...(type === 'manga' ? mangaCatalog.map((work) => work.title) : []),
   ]
   const exact = pool.find((title) => normalizeSearchText(title) === normalized)
   if (exact) return exact
@@ -365,17 +371,27 @@ function rowWork(row) {
 }
 
 function Cover({ work, small = false, eager = false }) {
-  if (work.image) {
+  const candidates = [...new Set([work.image, ...(Array.isArray(work.imageCandidates) ? work.imageCandidates : [])].filter(Boolean))]
+  const [imageIndex, setImageIndex] = useState(0)
+
+  useEffect(() => {
+    setImageIndex(0)
+  }, [work.id, work.sourceId, work.image, work.title])
+
+  const activeImage = candidates[imageIndex] || ''
+
+  if (activeImage) {
     return (
       <div className={`cover cover-photo ${small ? 'cover-small' : ''}`}>
         <img
-          src={work.image}
+          src={activeImage}
           alt={`${work.title}の書影`}
           loading={eager ? 'eager' : 'lazy'}
           fetchPriority={eager ? 'high' : 'auto'}
           decoding="async"
           width="240"
           height="340"
+          onError={() => setImageIndex((index) => index + 1)}
         />
       </div>
     )
@@ -625,6 +641,7 @@ export default function App() {
     } catch { return [] }
   })
   const [searchFocused, setSearchFocused] = useState(false)
+  const [catalogueExpanded, setCatalogueExpanded] = useState(false)
   const [searchHistory, setSearchHistory] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('yomipic-search-history') || '[]')
@@ -787,6 +804,7 @@ export default function App() {
     const pool = [
       ...popularSeries,
       ...completedMangaPicks.map((work) => ({ type: 'manga', title: work.title, author: work.author })),
+      ...mangaCatalog.map((work) => ({ type: 'manga', title: work.title, author: '', genre: work.category })),
     ]
     const seen = new Set()
     return pool.filter((work) => {
@@ -3080,6 +3098,48 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        {pageRoute.kind === 'home' && (
+          <section className="content-section manga-catalogue-section" id="manga-catalogue">
+            <div className="section-top">
+              <div>
+                <span className="section-kicker">MANGA CATALOG</span>
+                <h2>漫画をもっと探す。</h2>
+                <p>定番・人気作を中心に、現在 <strong>{mangaCatalog.length}作品</strong> をジャンル別に登録しています。作品名を押すと書影つきで検索します。</p>
+              </div>
+              <button className="catalogue-toggle" type="button" onClick={() => setCatalogueExpanded((value) => !value)}>
+                {catalogueExpanded ? 'コンパクト表示' : 'もっと作品を見る'}
+              </button>
+            </div>
+            <div className="manga-catalogue-groups">
+              {mangaCatalogGroups.map((group) => (
+                <article key={group.slug} className="manga-catalogue-group">
+                  <div className="manga-catalogue-group-head">
+                    <span>{group.emoji}</span>
+                    <div>
+                      <strong>{group.label}</strong>
+                      <small>{group.titles.length}作品</small>
+                    </div>
+                  </div>
+                  <div className="manga-title-chips">
+                    {group.titles.slice(0, catalogueExpanded ? group.titles.length : 8).map((title) => (
+                      <a
+                        key={`${group.slug}-${title}`}
+                        href={searchHref(title, 'manga')}
+                        onClick={(event) => {
+                          event.preventDefault()
+                          searchBooks(null, title, 'manga')
+                        }}
+                      >
+                        {title}
+                      </a>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="content-section popular-series-section" id="popular-series">
           <div className="section-top">

@@ -2872,3 +2872,74 @@ footer small { font-size: 10px; }
   background:#fffaf0;
   color:#725c2c;
 }
+
+
+/* Large manga catalogue */
+.manga-catalogue-section {
+  padding-top:58px;
+  padding-bottom:58px;
+}
+.catalogue-toggle {
+  flex:0 0 auto;
+  border:1px solid #d8c9ef;
+  border-radius:11px;
+  background:#f7f2ff;
+  color:var(--purple);
+  padding:10px 13px;
+  font-size:11px;
+  font-weight:900;
+}
+.manga-catalogue-groups {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.manga-catalogue-group {
+  min-width:0;
+  padding:17px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:white;
+}
+.manga-catalogue-group-head {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:12px;
+}
+.manga-catalogue-group-head > span {
+  width:34px;height:34px;border-radius:10px;
+  display:grid;place-items:center;
+  background:#f5f0fb;
+  font-size:18px;
+}
+.manga-catalogue-group-head > div { display:grid;gap:2px; }
+.manga-catalogue-group-head strong { font-size:13px; }
+.manga-catalogue-group-head small { color:#958c9e;font-size:9px; }
+.manga-title-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.manga-title-chips a {
+  max-width:100%;
+  padding:6px 8px;
+  border:1px solid #e7e0ed;
+  border-radius:999px;
+  background:#fbfafd;
+  color:#655d70;
+  font-size:9px;
+  font-weight:800;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.manga-title-chips a:hover {
+  border-color:#cdb6ed;
+  background:#f4edff;
+  color:var(--purple);
+}
+@media (max-width:720px) {
+  .manga-catalogue-groups { grid-template-columns:1fr; }
+  .catalogue-toggle { align-self:flex-start; }
+}

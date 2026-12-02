@@ -1,3 +1,5 @@
+import { mangaCatalogQuerySeeds } from '../manga-catalog-data.js'
+
 const themeSeeds = {
   'manga:恋愛': ['薫る花は凛と咲く', '君に届け', 'アオハライド', 'かぐや様は告らせたい', '山田くんとLv999の恋をする', 'ホリミヤ', 'うるわしの宵の月', '花野井くんと恋の病'],
   'manga:青春': ['ブルーピリオド', 'ハイキュー!!', 'アオのハコ', 'ちはやふる', 'スキップとローファー', 'メダリスト', '君に届け', '四月は君の嘘'],
@@ -32,6 +34,8 @@ const themeSeeds = {
   'novel:短編小説': ['ボッコちゃん', 'きまぐれロボット', '満願', '死神の精度', '夜市', '注文の多い料理店', '掌の小説', 'アイネクライネナハトムジーク'],
 }
 
+Object.assign(themeSeeds, mangaCatalogQuerySeeds)
+
 function cleanText(value) {
   return String(value || '')
     .normalize('NFKC')
@@ -39,21 +43,65 @@ function cleanText(value) {
     .replace(/[\\s　・･:：!！?？,，.。'"“”‘’「」『』【】()（）\\[\\]<>＜＞\\-―ー]/g, '')
 }
 
-function bestImage(info) {
+function rawGoogleImage(info) {
   const links = info?.imageLinks || {}
-  const raw = links.extraLarge || links.large || links.medium || links.small || links.thumbnail || links.smallThumbnail || ''
-  if (!raw) return ''
+  return links.extraLarge || links.large || links.medium || links.small || links.thumbnail || links.smallThumbnail || ''
+}
 
-  try {
-    const url = new URL(raw.replace(/^http:/, 'https:'))
-    if (url.hostname.includes('books.google')) {
-      url.searchParams.set('zoom', '2')
-      url.searchParams.delete('edge')
+function imageCandidates(info) {
+  const values = []
+  const raw = rawGoogleImage(info)
+
+  if (raw) {
+    try {
+      const url = new URL(raw.replace(/^http:/, 'https:'))
+      if (url.hostname.includes('books.google')) {
+        url.searchParams.set('zoom', '2')
+        url.searchParams.delete('edge')
+      }
+      values.push(url.toString())
+    } catch {
+      values.push(raw.replace(/^http:/, 'https:'))
     }
-    return url.toString()
-  } catch {
-    return raw.replace(/^http:/, 'https:')
   }
+
+  const identifiers = Array.isArray(info?.industryIdentifiers) ? info.industryIdentifiers : []
+  const isbn = identifiers.find((row) => row.type === 'ISBN_13')?.identifier
+    || identifiers.find((row) => row.type === 'ISBN_10')?.identifier
+
+  if (isbn) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`)
+
+  return [...new Set(values.filter(Boolean))]
+}
+
+function bestImage(info) {
+  return imageCandidates(info)[0] || ''
+}
+
+function seriesStem(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s*(?:モノクロ版|カラー版|デジタル版|電子版|分冊版|新装版|完全版)\s*$/iu, '')
+    .replace(/\s*(?:第?\s*[0-9]+\s*巻|vol\.?\s*[0-9]+|volume\s*[0-9]+|[（(]\s*[0-9]+\s*[）)]|\s[0-9]{1,3})\s*$/iu, '')
+    .trim()
+}
+
+function candidateScore(item, title) {
+  const info = item?.volumeInfo || {}
+  const target = cleanText(title)
+  const candidate = cleanText(seriesStem(info.title))
+  let score = 0
+
+  if (candidate === target) score += 100
+  else if (candidate.startsWith(target) || target.startsWith(candidate)) score += 72
+  else if (candidate.includes(target) || target.includes(candidate)) score += 46
+
+  if (rawGoogleImage(info)) score += 42
+  else if (imageCandidates(info).length) score += 8
+
+  if (/第?\s*1\s*巻|\(1\)|（1）|\b1\b|１/.test(String(info.title || ''))) score += 8
+  return score
 }
 
 export default async function handler(req, res) {
@@ -74,7 +122,8 @@ export default async function handler(req, res) {
 
   const normalize = (item) => {
     const info = item?.volumeInfo || {}
-    const image = bestImage(info)
+    const images = imageCandidates(info)
+    const image = images[0] || ''
 
     return {
       id: `google-${item.id}`,
@@ -88,6 +137,7 @@ export default async function handler(req, res) {
       score: Number(info.averageRating || 0),
       ratingsCount: Number(info.ratingsCount || 0),
       image,
+      imageCandidates: images,
       infoLink: info.infoLink || '',
       publishedDate: info.publishedDate || '',
       description: info.description || '',
@@ -143,25 +193,28 @@ export default async function handler(req, res) {
 
     if (curatedTitles) {
       const picked = await Promise.all(curatedTitles.map(async (title) => {
-        const candidates = await requestGoogle(`intitle:${title}`, true, 6).catch(() => [])
-        if (!candidates.length) return null
+        let candidates = await requestGoogle(`intitle:${title}`, true, 8).catch(() => [])
 
-        const target = cleanText(title)
-        const sorted = candidates
-          .map((item) => {
-            const info = item?.volumeInfo || {}
-            const candidate = cleanText(info.title)
-            let score = 0
-            if (candidate === target) score += 100
-            else if (candidate.startsWith(target) || target.startsWith(candidate)) score += 70
-            else if (candidate.includes(target) || target.includes(candidate)) score += 45
-            if (info.imageLinks) score += 10
-            if (/1|１|一巻|第1巻/.test(String(info.title || ''))) score += 3
-            return { item, score }
-          })
-          .sort((a, b) => b.score - a.score)
+        const best = () => candidates
+          .map((item) => ({ item, score: candidateScore(item, title) }))
+          .sort((a, b) => b.score - a.score)[0]?.item || null
 
-        return sorted[0]?.item || candidates[0]
+        let selected = best()
+        if (!selected || !rawGoogleImage(selected?.volumeInfo)) {
+          const more = await requestGoogle(`${title} 1 漫画`, true, 10).catch(() => [])
+          const seenIds = new Set(candidates.map((item) => item.id))
+          candidates = [...candidates, ...more.filter((item) => !seenIds.has(item.id))]
+          selected = best()
+        }
+
+        if (!selected || !rawGoogleImage(selected?.volumeInfo)) {
+          const more = await requestGoogle(`intitle:${title}`, false, 10).catch(() => [])
+          const seenIds = new Set(candidates.map((item) => item.id))
+          candidates = [...candidates, ...more.filter((item) => !seenIds.has(item.id))]
+          selected = best()
+        }
+
+        return selected
       }))
 
       const seen = new Set()
@@ -169,13 +222,14 @@ export default async function handler(req, res) {
         .filter(Boolean)
         .map(normalize)
         .filter((item) => {
-          if (seen.has(item.id)) return false
-          seen.add(item.id)
+          const key = cleanText(seriesStem(item.title))
+          if (seen.has(key)) return false
+          seen.add(key)
           return true
         })
 
       if (items.length >= 4) {
-        res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=172800')
         return res.status(200).json({ items, curated: true })
       }
     }
@@ -186,9 +240,50 @@ export default async function handler(req, res) {
     if (!rawItems.length) rawItems = await requestGoogle(q, true)
     if (!rawItems.length) rawItems = await requestGoogle(q, false)
 
-    const items = rawItems.map(normalize)
+    let items = rawItems.map(normalize)
 
-    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600')
+    const imageBySeries = new Map()
+    for (const item of items) {
+      if (!item.image) continue
+      const key = cleanText(seriesStem(item.title))
+      if (key && !imageBySeries.has(key)) imageBySeries.set(key, item)
+    }
+
+    items = items.map((item) => {
+      if (item.image) return item
+      const sibling = imageBySeries.get(cleanText(seriesStem(item.title)))
+      return sibling
+        ? { ...item, image: sibling.image, imageCandidates: sibling.imageCandidates }
+        : item
+    })
+
+    const missing = items
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !item.image)
+      .slice(0, 6)
+
+    if (missing.length) {
+      const rescued = await Promise.all(missing.map(async ({ item, index }) => {
+        const title = seriesStem(item.title)
+        const candidates = await requestGoogle(`intitle:${title}`, false, 10).catch(() => [])
+        const best = candidates
+          .filter((candidate) => rawGoogleImage(candidate?.volumeInfo))
+          .map((candidate) => ({ candidate, score: candidateScore(candidate, title) }))
+          .sort((a, b) => b.score - a.score)[0]?.candidate
+
+        return best ? { index, value: normalize(best) } : null
+      }))
+
+      for (const rescue of rescued.filter(Boolean)) {
+        items[rescue.index] = {
+          ...items[rescue.index],
+          image: rescue.value.image,
+          imageCandidates: rescue.value.imageCandidates,
+        }
+      }
+    }
+
+    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=7200')
     return res.status(200).json({ items, curated: false })
   } catch (error) {
     const status = Number(error.status) || 500
