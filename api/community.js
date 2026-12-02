@@ -239,8 +239,17 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'GET/POSTのみ対応しています' })
   } catch (error) {
-    return res.status(Number(error.status) || 500).json({
-      error: error.message || '共有データの処理に失敗しました',
+    if (req.method === 'GET') {
+      return res.status(200).json({
+        reviews: [],
+        saves: [],
+        unavailable: true,
+        message: 'Community backend is temporarily unavailable',
+      })
+    }
+    return res.status(503).json({
+      error: '共有機能は現在一時停止中です。しばらくしてからもう一度お試しください。',
+      unavailable: true,
     })
   }
 }

@@ -587,6 +587,12 @@ export default function App() {
   const [saved, setSaved] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('yomipic-saved') || '[]')) } catch { return new Set() }
   })
+  const [localSavedWorks, setLocalSavedWorks] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem('yomipic-local-saved-works') || '[]')
+      return Array.isArray(value) ? value.slice(0, 200) : []
+    } catch { return [] }
+  })
   const [selected, setSelected] = useState(null)
   const [detailWork, setDetailWork] = useState(null)
   const [detailReturnUrl, setDetailReturnUrl] = useState('')
@@ -636,6 +642,8 @@ export default function App() {
   const [starterByType, setStarterByType] = useState({ manga: [], novel: [] })
   const [rankingLoading, setRankingLoading] = useState(false)
   const [communityError, setCommunityError] = useState('')
+  const [communityAvailable, setCommunityAvailable] = useState(true)
+  const [communityStatus, setCommunityStatus] = useState('')
   const [postingReview, setPostingReview] = useState(false)
   const [deletingReviewId, setDeletingReviewId] = useState(null)
   const [savingId, setSavingId] = useState('')
@@ -650,6 +658,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('yomipic-saved', JSON.stringify([...saved]))
   }, [saved])
+
+  useEffect(() => {
+    localStorage.setItem('yomipic-local-saved-works', JSON.stringify(localSavedWorks))
+  }, [localSavedWorks])
 
   useEffect(() => {
     localStorage.setItem('yomipic-read-works', JSON.stringify(readWorks))
@@ -800,10 +812,16 @@ export default function App() {
         if (active) {
           setSharedReviews(data.reviews || [])
           setSharedSaves(data.saves || [])
+          const available = !data.unavailable
+          setCommunityAvailable(available)
+          setCommunityStatus(available ? '' : '共有レビュー・共有「読みたい」は一時停止中です。検索・診断・比較・端末内の保存は通常どおり使えます。')
         }
       })
-      .catch((error) => {
-        if (active) setCommunityError(error.message || 'みんなの反応を取得できませんでした')
+      .catch(() => {
+        if (active) {
+          setCommunityAvailable(false)
+          setCommunityStatus('共有レビュー・共有「読みたい」は一時停止中です。検索・診断・比較・端末内の保存は通常どおり使えます。')
+        }
       })
 
     return () => { active = false }
@@ -921,8 +939,12 @@ export default function App() {
       keys.add(seriesKey(rowType, row.title))
     }
 
+    for (const work of localSavedWorks) {
+      keys.add(seriesKey(work.type, work.title))
+    }
+
     return keys
-  }, [saved, sharedSaves])
+  }, [saved, sharedSaves, localSavedWorks])
 
   const seriesStatsMap = useMemo(() => {
     const map = new Map()
@@ -1087,6 +1109,17 @@ export default function App() {
       }
     }
 
+    for (const localWork of localSavedWorks) {
+      const key = seriesKey(localWork.type, localWork.title)
+      if (!bySeries.has(key)) {
+        bySeries.set(key, {
+          ...localWork,
+          dbId: seriesWorkId(localWork),
+          seriesKey: key,
+        })
+      }
+    }
+
     return [...bySeries.values()].map((work) => {
       const stats = seriesStatsMap.get(work.seriesKey) || {}
       return {
@@ -1096,7 +1129,7 @@ export default function App() {
         saves: stats.saves || 0,
       }
     })
-  }, [saved, sharedSaves, seriesStatsMap])
+  }, [saved, sharedSaves, seriesStatsMap, localSavedWorks])
 
   const personalRecommendations = useMemo(() => {
     const signals = [...recentViews, ...readWorks, ...bookshelfWorks]
@@ -1599,6 +1632,30 @@ export default function App() {
     }
   }
 
+  const toggleLocalSave = (work, forceSaved = null) => {
+    const snapshot = workSnapshot(work)
+    const key = seriesKey(snapshot.type, snapshot.title)
+    const currentlySaved = localSavedWorks.some((item) => seriesKey(item.type, item.title) === key)
+    const nextSaved = forceSaved === null ? !currentlySaved : forceSaved
+    const stableId = seriesWorkId(snapshot)
+
+    setLocalSavedWorks((prev) => nextSaved
+      ? [snapshot, ...prev.filter((item) => seriesKey(item.type, item.title) !== key)].slice(0, 200)
+      : prev.filter((item) => seriesKey(item.type, item.title) !== key)
+    )
+    setSaved((prev) => {
+      const next = new Set(prev)
+      if (nextSaved) next.add(stableId)
+      else next.delete(stableId)
+      return next
+    })
+
+    trackEvent(nextSaved ? 'yomipic_save_local' : 'yomipic_unsave_local', {
+      content_type: snapshot.type,
+      item_name: snapshot.title,
+    })
+  }
+
   const saveWork = async (work) => {
     if (!work || work.demo || savingId) return
 
@@ -1614,6 +1671,12 @@ export default function App() {
 
     setSavingId(key)
     setCommunityError('')
+
+    if (!communityAvailable) {
+      toggleLocalSave(work, !isSaved)
+      setSavingId('')
+      return
+    }
 
     try {
       if (isSaved) {
@@ -1678,8 +1741,10 @@ export default function App() {
           item_name: seriesTitle(work.title),
         })
       }
-    } catch (error) {
-      setCommunityError(error.message || (isSaved ? '「読みたい」を解除できませんでした' : '「読みたい」を保存できませんでした'))
+    } catch {
+      setCommunityAvailable(false)
+      setCommunityStatus('共有レビュー・共有「読みたい」は一時停止中です。端末内の「読みたい」に切り替えました。')
+      toggleLocalSave(work, !isSaved)
     } finally {
       setSavingId('')
     }
@@ -1746,6 +1811,10 @@ export default function App() {
   const submitReview = async (event) => {
     event.preventDefault()
     if (!selected || !reviewText.trim() || postingReview) return
+    if (!communityAvailable) {
+      setCommunityError('共有レビュー機能は現在一時停止中です。復旧後に投稿できます。')
+      return
+    }
 
     setPostingReview(true)
     setCommunityError('')
@@ -1787,6 +1856,10 @@ export default function App() {
       setReviewText('')
     } catch (error) {
       setCommunityError(error.message || '感想を投稿できませんでした')
+      if (/fetch failed|共有機能|共有データ|Supabase/i.test(String(error.message || ''))) {
+        setCommunityAvailable(false)
+        setCommunityStatus('共有レビュー・共有「読みたい」は一時停止中です。検索・診断・比較・端末内の保存は通常どおり使えます。')
+      }
     } finally {
       setPostingReview(false)
     }
@@ -3076,6 +3149,9 @@ export default function App() {
             </label>
           </div>
 
+          {communityStatus && (
+            <div className="community-note community-note-status">{communityStatus}</div>
+          )}
           {communityError && (
             <div className="community-note">{communityError}</div>
           )}
@@ -3396,7 +3472,7 @@ export default function App() {
                 maxLength={reviewSpoiler ? 220 : 240}
                 required
               />
-              <div className="form-bottom"><span>{reviewText.length}/{reviewSpoiler ? 220 : 240}</span><button type="submit" disabled={postingReview}>{postingReview ? '投稿中…' : 'みんなに投稿する'}</button></div>
+              <div className="form-bottom"><span>{reviewText.length}/{reviewSpoiler ? 220 : 240}</span><button type="submit" disabled={postingReview || !communityAvailable}>{postingReview ? '投稿中…' : communityAvailable ? 'みんなに投稿する' : '共有機能停止中'}</button></div>
             </form>
           </div>
         </div>

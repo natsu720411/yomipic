@@ -214,10 +214,12 @@ function staticSeoPages() {
           .replace(/<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${ogImage}" />`)
           .replace(/<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${ogImage}" />`)
 
-        html = html.replace(
-          '</head>',
-          `    <link rel="canonical" href="${url}" />\n${jsonLd.map((data) => `    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('\n')}\n  </head>`
-        )
+        html = html
+          .replace(/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${url}" />`)
+          .replace(
+            '</head>',
+            `${jsonLd.map((data) => `    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('\n')}\n  </head>`
+          )
 
         const fallbackTitle = breadcrumbLabel
         const listTitle = page.path === 'guide/manga/completed'
