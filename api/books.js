@@ -91,6 +91,8 @@ function candidateScore(item, title) {
   const info = item?.volumeInfo || {}
   const target = cleanText(title)
   const candidate = cleanText(seriesStem(info.title))
+  const rawTitle = String(info.title || '')
+  const categories = Array.isArray(info.categories) ? info.categories.join(' ') : ''
   let score = 0
 
   if (candidate === target) score += 100
@@ -100,8 +102,17 @@ function candidateScore(item, title) {
   if (rawGoogleImage(info)) score += 42
   else if (imageCandidates(info).length) score += 8
 
-  if (/第?\s*1\s*巻|\(1\)|（1）|\b1\b|１/.test(String(info.title || ''))) score += 8
+  if (/comic|manga|graphic novel|漫画/i.test(categories)) score += 24
+  if (/第?\s*\d+\s*巻|\(\d+\)|（\d+）|\s\d{1,3}$/.test(rawTitle)) score += 14
+  if (/第?\s*1\s*巻|\(1\)|（1）|\b1\b|１/.test(rawTitle)) score += 10
   return score
+}
+
+function titleSearchVariants(title) {
+  const values = [String(title || '').trim()]
+  const japanesePrefix = String(title || '').match(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々〆ヵヶー・\s]+/u)?.[0]?.trim()
+  if (japanesePrefix && japanesePrefix.length >= 4 && cleanText(japanesePrefix) !== cleanText(title)) values.push(japanesePrefix)
+  return [...new Set(values.filter(Boolean))]
 }
 
 export default async function handler(req, res) {
@@ -194,12 +205,18 @@ export default async function handler(req, res) {
       : ''
 
     if (knownCatalogTitle) {
-      let candidates = await requestGoogle(`intitle:${knownCatalogTitle}`, true, 20).catch(() => [])
+      let candidates = []
 
-      if (candidates.filter((item) => rawGoogleImage(item?.volumeInfo)).length < 4) {
-        const extra = await requestGoogle(`${knownCatalogTitle} 1 漫画`, false, 20).catch(() => [])
+      for (const variant of titleSearchVariants(knownCatalogTitle)) {
+        const first = await requestGoogle(`intitle:${variant}`, true, 20).catch(() => [])
+        const second = first.filter((item) => rawGoogleImage(item?.volumeInfo)).length < 4
+          ? await requestGoogle(`${variant} 1 漫画`, false, 20).catch(() => [])
+          : []
         const seen = new Set(candidates.map((item) => item.id))
-        candidates = [...candidates, ...extra.filter((item) => !seen.has(item.id))]
+        candidates = [...candidates, ...first.filter((item) => !seen.has(item.id))]
+        for (const item of second) {
+          if (!seen.has(item.id) && !candidates.some((candidate) => candidate.id === item.id)) candidates.push(item)
+        }
       }
 
       const scored = candidates
