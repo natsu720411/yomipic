@@ -75,12 +75,12 @@ const seoPages = [
   { path: 'theme/novel/sf', title: 'SF小説おすすめ・人気作品｜ヨミピク', description: '宇宙、未来、科学をテーマにした国内外の人気SF小説・定番作品を紹介します。' },
   { path: 'theme/novel/horror', title: 'ホラー小説おすすめ・人気作品｜ヨミピク', description: '怪談、心理恐怖、異常な日常を描く人気ホラー小説・定番作品を紹介します。' },
   { path: 'theme/novel/historical', title: '歴史小説おすすめ・人気作品｜ヨミピク', description: '戦国・幕末など歴史の人物や時代を描いた人気の歴史小説・定番作品を紹介します。' },
-  { path: 'guide/manga/completed', title: '完結漫画おすすめランキング100選｜全巻数・ジャンル別【2026年】｜ヨミピク', description: '完結漫画100作品を巻数・ジャンル・一気読み向けなどから比較して選べます。全巻数つき、最大3作品の比較にも対応。', modified: '2026-11-24' },
+  { path: 'guide/manga/completed', title: '完結漫画おすすめランキング100選｜全巻数・ジャンル別【2026年】｜ヨミピク', description: '漫画のおすすめを完結作品から探したい人へ。完結漫画100作品を巻数・ジャンルから比較。迷ったら3作品、早見表、大人向け・短め特集にも対応。', modified: '2026-12-02' },
   ...completedIntentGuides.map((guide) => ({
     path: `guide/manga/${guide.slug}`,
     title: guide.seoTitle,
     description: guide.metaDescription,
-    modified: '2026-11-24',
+    modified: '2026-12-02',
   })),
   { path: 'guide/manga/binge', title: '一気読みしたい漫画おすすめ｜ヨミピク', description: '続きが気になって止まりにくい、テンポよく読み進めやすい漫画を中心に紹介します。' },
   { path: 'guide/manga/college', title: '大学生におすすめの漫画｜ヨミピク', description: '進路、人間関係、挑戦や成長など、大学生にも刺さりやすいテーマの漫画を紹介します。' },
@@ -118,6 +118,9 @@ function relatedLinks(page) {
     : [
         ['/ranking/manga', '漫画人気ランキング30選'],
         ['/guide/manga/completed', '完結漫画おすすめランキング100選'],
+        ['/guide/manga/completed-adult', '大人向け完結漫画'],
+        ['/guide/manga/completed-under5', '5巻以内の完結漫画'],
+        ['/guide/manga/completed-under20', '20巻以内の完結漫画'],
         ['/theme/manga/romance', '恋愛漫画'],
         ['/theme/manga/fantasy', 'ファンタジー漫画'],
         ['/guide/manga/college', '大学生におすすめの漫画'],
@@ -207,7 +210,7 @@ function staticSeoPages() {
           .map(([href, label]) => `<a href="${href}" style="display:inline-block;color:#6d28d9;font-weight:700;margin:0 14px 10px 0">${escapeHtml(label)}</a>`)
           .join('')
         const extraCopy = page.path === 'guide/manga/completed'
-          ? '完結漫画は最終話まで待たずに読めるのが魅力です。100作品すべてに巻数を掲載し、名作、一気読みしやすい作品、比較的短く読み切りやすい作品、恋愛・青春作品などから選べます。巻数は原則として通常コミックス版を基準にしており、新装版・愛蔵版・文庫版などでは異なる場合があります。'
+          ? '漫画のおすすめを完結作品から探したい人向けに100作品を掲載。全巻数、ジャンル、長さから比較でき、迷ったらまず3作品・人気名作12作品の早見表から選べます。巻数は原則として通常コミックス版を基準にしています。'
           : page.path.startsWith('ranking/')
           ? 'ヨミピクでは巻ごとではなく作品タイトル単位でまとめています。公開されている人気情報を初期の参考にしながら、サイト内の「読みたい」や感想の反応もランキングに加えています。'
           : page.path.startsWith('series/')
@@ -216,6 +219,15 @@ function staticSeoPages() {
 
         const completedSupport = page.path === 'guide/manga/completed'
           ? `
+            <section style="margin-top:30px;padding:22px;border:1px solid #e9e4ef;border-radius:16px">
+              <h2 style="font-size:22px;margin:0 0 10px">迷ったらまずこの3作品</h2>
+              <p style="margin:0;color:#625b6c;line-height:1.8"><strong>鋼の錬金術師（全27巻）</strong>は王道ファンタジー、<strong>進撃の巨人（全34巻）</strong>は壮大な謎と伏線、<strong>DEATH NOTE（全12巻）</strong>は短めの頭脳戦を楽しみたい人におすすめです。</p>
+            </section>
+            <section style="margin-top:26px;padding-top:20px;border-top:1px solid #e9e4ef">
+              <h2 style="font-size:22px;margin:0 0 10px">完結漫画100選の選び方</h2>
+              <p style="margin:0;color:#625b6c;line-height:1.8">完結状況、通常コミックス版の巻数、ジャンルの幅、短く読む・一気読み・長編に浸るといった読み方の違いを見ながら、次の作品を選びやすい構成にしています。</p>
+              <p style="margin:12px 0 0;line-height:1.8"><a href="/guide/manga/completed-under5">5巻以内の完結漫画</a> ・ <a href="/guide/manga/completed-under20">20巻以内の完結漫画</a> ・ <a href="/guide/manga/completed-adult">大人向け完結漫画</a></p>
+            </section>
             <section style="margin-top:36px;padding-top:24px;border-top:1px solid #e9e4ef">
               <h2 style="font-size:22px;margin:0 0 12px">目的別に完結漫画を探す</h2>
               <h3 style="font-size:16px;margin:18px 0 6px">一気読みしたい完結漫画</h3>

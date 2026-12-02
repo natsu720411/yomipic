@@ -53,11 +53,11 @@ function detailUrl(row) {
 }
 
 const STATIC_LASTMOD = '2026-10-06'
-const HOME_LASTMOD = '2026-11-24'
+const HOME_LASTMOD = '2026-12-02'
 const landingLastmod = (path) => {
   if (path === '/ranking/manga') return '2026-11-24'
-  if (path === '/guide/manga/completed') return '2026-11-24'
-  if (path.startsWith('/guide/manga/completed-')) return '2026-11-24'
+  if (path === '/guide/manga/completed') return '2026-12-02'
+  if (path.startsWith('/guide/manga/completed-')) return '2026-12-02'
   return STATIC_LASTMOD
 }
 

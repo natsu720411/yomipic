@@ -192,6 +192,26 @@ const completedMangaGroups = [
   },
 ]
 
+const completedQuickPickTitles = ['鋼の錬金術師', '進撃の巨人', 'DEATH NOTE']
+const completedComparisonTitles = ['鋼の錬金術師', '進撃の巨人', 'DEATH NOTE', '彼方のアストラ', 'SLAM DUNK', '君に届け', '五等分の花嫁', 'BANANA FISH', 'MONSTER', '寄生獣', 'チ。―地球の運動について―', 'ザ・ファブル']
+
+const completedSelectionCriteria = [
+  { title: '最後まで読める', text: '完結済みの作品を中心に、結末までまとめて読める候補を掲載しています。' },
+  { title: '巻数が分かる', text: '通常コミックス版を基準に全巻数を表示。版によって違う作品は注記しています。' },
+  { title: 'ジャンルを広く', text: 'バトル、恋愛、スポーツ、SF、ミステリー、人間ドラマまで偏りすぎないように選んでいます。' },
+  { title: '読み方で選べる', text: '短く読み切る、一気読みする、長編に浸るなど、読みたい時間に合わせて絞り込めます。' },
+]
+
+function completedLengthText(work) {
+  const count = completedVolumeCount(work)
+  if (!count) return '巻数を確認'
+  if (count <= 5) return 'かなり短め'
+  if (count <= 10) return '短め'
+  if (count <= 20) return '中くらい'
+  return '長編'
+}
+
+
 function rankingHref(type) {
   return `/ranking/${type === 'novel' ? 'novel' : 'manga'}`
 }
@@ -2000,6 +2020,7 @@ export default function App() {
                   <span>すぐ探す:</span>
                   <a href="#manga-diagnosis">✨ 3問診断</a>
                   <a href="/guide/manga/completed">✅ 完結漫画</a>
+                  <a href="/guide/manga/completed-adult">🌙 大人向け</a>
                   <a href="/guide/manga/short">⏱ 10巻前後・短め</a>
                   <a href="/guide/manga/binge">📚 一気読み</a>
                   <a href="/theme/manga/romance">💕 恋愛</a>
@@ -2387,9 +2408,85 @@ export default function App() {
                 <div className="completed-guide-head">
                   <span className="section-kicker">COMPLETE MANGA 100</span>
                   <h2 id="completed-30-title">完結漫画おすすめランキング100選</h2>
-                  <p>完結済みの名作・人気作をジャンル横断で100作品紹介します。巻数・ジャンル・並び順で絞り込み、最大3作品まで比較できます。</p>
+                  <p>漫画のおすすめを完結作品から探したい人向けに、100作品をジャンル横断で紹介します。巻数・ジャンル・並び順で絞り込み、最大3作品まで比較できます。</p>
                   <p className="completed-volume-basis">巻数は原則として通常コミックス版を基準にしています。新装版・愛蔵版・文庫版などは巻数が異なる場合があります。</p>
                 </div>
+                <section className="completed-fast-choice" aria-labelledby="completed-fast-title">
+                  <div className="completed-fast-head">
+                    <span>迷ったらここから</span>
+                    <h3 id="completed-fast-title">まず読みたい完結漫画3作品</h3>
+                    <p>100作品から迷う人向けに、ジャンルと巻数の違う3作品を先に紹介します。</p>
+                  </div>
+                  <div className="completed-fast-grid">
+                    {completedQuickPickTitles.map((title, index) => {
+                      const work = completedMangaPicks.find((item) => item.title === title)
+                      if (!work) return null
+                      const reasons = [
+                        '王道ファンタジー・伏線・成長をバランスよく楽しみたい人に。',
+                        '壮大な謎と伏線を最後まで一気に追いたい人に。',
+                        '全12巻の頭脳戦。長編すぎない完結漫画を探す人に。',
+                      ]
+                      return (
+                        <a key={work.title} href={seriesHref({ type: 'manga', title: work.title })}>
+                          <b>{index + 1}</b>
+                          <small>{work.category} ・ {work.volumes}</small>
+                          <strong>{work.title}</strong>
+                          <span>{work.author}</span>
+                          <p>{reasons[index]}</p>
+                          <em>作品を見る <ChevronRight size={14} /></em>
+                        </a>
+                      )
+                    })}
+                  </div>
+                </section>
+
+                <section className="completed-comparison-summary" aria-labelledby="completed-compare-summary-title">
+                  <div className="completed-summary-head">
+                    <div>
+                      <span className="section-kicker">QUICK COMPARE</span>
+                      <h3 id="completed-compare-summary-title">人気・名作12作品を早見表で比較</h3>
+                      <p>最初に巻数とジャンルを比較してから、気になる作品を詳しく見ることができます。</p>
+                    </div>
+                    <a href="#completed-all-100">100作品すべて見る <ChevronRight size={14} /></a>
+                  </div>
+                  <div className="completed-summary-table-wrap">
+                    <table className="completed-summary-table">
+                      <thead><tr><th>作品</th><th>巻数</th><th>ジャンル</th><th>長さ</th><th>おすすめポイント</th></tr></thead>
+                      <tbody>
+                        {completedComparisonTitles.map((title) => {
+                          const work = completedMangaPicks.find((item) => item.title === title)
+                          if (!work) return null
+                          return (
+                            <tr key={work.title}>
+                              <td><a href={seriesHref({ type: 'manga', title: work.title })}>{work.title}</a></td>
+                              <td><b>{work.volumes}</b></td>
+                              <td>{work.category}</td>
+                              <td>{completedLengthText(work)}</td>
+                              <td>{work.note}</td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="completed-selection-criteria" aria-labelledby="completed-criteria-title">
+                  <div className="completed-summary-head">
+                    <div>
+                      <span className="section-kicker">HOW WE PICK</span>
+                      <h3 id="completed-criteria-title">ヨミピクの完結漫画100選の選び方</h3>
+                      <p>売上だけの順位ではなく、「次に読む漫画を選びやすいか」を重視したヨミピク独自の掲載・おすすめ順です。</p>
+                    </div>
+                  </div>
+                  <div className="completed-criteria-grid">
+                    {completedSelectionCriteria.map((item, index) => (
+                      <article key={item.title}><b>{index + 1}</b><strong>{item.title}</strong><p>{item.text}</p></article>
+                    ))}
+                  </div>
+                </section>
+
+                <div id="completed-all-100" className="completed-all-anchor" />
                 <div className="completed-filter-bar" aria-label="完結漫画の絞り込み">
                   <label>
                     <span>巻数</span>
@@ -2496,7 +2593,10 @@ export default function App() {
                   <a href="/theme/manga/romance">💕 恋愛漫画</a>
                   <a href="/theme/manga/mystery">🔎 ミステリー漫画</a>
                   <a href="/ranking/manga">🏆 漫画人気ランキング30選</a>
+                  <a href="/guide/manga/completed-under5">⚡ 5巻以内</a>
                   <a href="/guide/manga/completed-short">⚡ 10巻以内</a>
+                  <a href="/guide/manga/completed-under20">📚 20巻以内</a>
+                  <a href="/guide/manga/completed-adult">🌙 大人向け</a>
                   <a href="/guide/manga/completed-masterpiece">🏆 名作完結漫画</a>
                   <a href="/guide/manga/completed-binge">📚 一気読み完結漫画</a>
                   <a href="/guide/manga/completed-romance">💕 恋愛完結漫画</a>
