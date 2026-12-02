@@ -70,22 +70,6 @@ export default async function handler(req, res) {
       const kind = String(req.query.kind || 'all')
       const deviceId = clean(req.query.deviceId, 200)
 
-      if (kind === 'cleanup-smoke-review') {
-        const rows = await supabaseFetch('/rest/v1/reviews?id=eq.4&select=id,title,body,device_id&limit=1')
-        const row = rows?.[0]
-        if (!row || row.title !== '鋼の錬金術師' || row.body !== '動作確認テスト') {
-          return res.status(404).json({ ok: false, error: 'Smoke-test review not found' })
-        }
-        const deleted = await supabaseFetch('/rest/v1/rpc/delete_review', {
-          method: 'POST',
-          body: JSON.stringify({
-            p_review_id: row.id,
-            p_device_id: row.device_id,
-          }),
-        })
-        return res.status(200).json({ ok: true, deleted: Number(deleted) || 0 })
-      }
-
       if (kind === 'write-check') {
         try {
           await supabaseFetch('/rest/v1/reviews', {
