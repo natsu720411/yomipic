@@ -1,7 +1,7 @@
 import { mangaCatalog } from '../manga-catalog-data.js'
 
 function clean(value) {
-  return String(value || '').normalize('NFKC').toLowerCase().replace(/[\s　・･:：!！?？,，.。'"「」『』【】()（）\[\]\-―ー]/g, '')
+  return String(value || '').normalize('NFKC').toLowerCase().replace(/[×✕]/g, 'x').replace(/[\s　・･:：!！?？,，.。'"「」『』【】()（）\[\]\-―ー]/g, '')
 }
 
 export default async function handler(req, res) {

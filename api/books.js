@@ -203,14 +203,24 @@ export default async function handler(req, res) {
     const knownCatalogTitle = type === 'manga'
       ? mangaCatalog.find((work) => cleanText(work.title) === cleanText(q))?.title || ''
       : ''
+    const knownNovelTitles = type === 'novel'
+      ? [...new Set(
+          Object.entries(themeSeeds)
+            .filter(([key]) => key.startsWith('novel:'))
+            .flatMap(([, titles]) => titles)
+        )]
+      : []
+    const knownNovelTitle = knownNovelTitles.find((title) => cleanText(title) === cleanText(q)) || ''
+    const knownTitle = knownCatalogTitle || knownNovelTitle
 
-    if (knownCatalogTitle) {
+    if (knownTitle) {
       let candidates = []
 
-      for (const variant of titleSearchVariants(knownCatalogTitle)) {
+      for (const variant of titleSearchVariants(knownTitle)) {
         const first = await requestGoogle(`intitle:${variant}`, true, 20).catch(() => [])
+        const fallbackHint = type === 'manga' ? '1 漫画' : '小説'
         const second = first.filter((item) => rawGoogleImage(item?.volumeInfo)).length < 4
-          ? await requestGoogle(`${variant} 1 漫画`, false, 20).catch(() => [])
+          ? await requestGoogle(`${variant} ${fallbackHint}`, false, 20).catch(() => [])
           : []
         for (const item of [...first, ...second]) {
           if (!candidates.some((candidate) => candidate.id === item.id)) candidates.push(item)
@@ -218,15 +228,15 @@ export default async function handler(req, res) {
       }
 
       const scored = candidates
-        .map((item) => ({ item, score: candidateScore(item, knownCatalogTitle) }))
+        .map((item) => ({ item, score: candidateScore(item, knownTitle) }))
         .filter(({ score }) => score >= 45)
         .sort((a, b) => b.score - a.score)
 
       const best = scored[0]?.item || null
       if (best) {
         const representative = normalize(best)
-        representative.title = knownCatalogTitle
-        representative.seriesTitle = knownCatalogTitle
+        representative.title = knownTitle
+        representative.seriesTitle = knownTitle
         representative.availableVolumes = scored.length
         representative.imageCandidates = [...new Set(scored.flatMap(({ item }) => imageCandidates(item?.volumeInfo)).filter(Boolean))].slice(0, 8)
         representative.image = representative.imageCandidates[0] || representative.image
