@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { staticSeoItems } from './seo-static-data.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
-import { mangaCatalogGroups } from './manga-catalog-data.js'
+import { mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
 const baseSeriesPages = [
   ['manga', 'キングダム', '原泰久'],
@@ -57,12 +57,12 @@ const seriesPages = [
 ].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index)
 
 const legacyMangaThemeSlugs = new Set(['romance','youth','fantasy','mystery','emotional','isekai','sports','horror'])
-const catalogThemePages = mangaCatalogGroups
+const catalogThemePages = [...mangaCatalogGroups, ...mangaDiscoveryThemes]
   .filter((group) => !legacyMangaThemeSlugs.has(group.slug))
   .map((group) => ({
     path: `theme/manga/${group.slug}`,
     title: `${group.label}おすすめ漫画｜人気・定番作品｜ヨミピク`,
-    description: `${group.label}のおすすめ漫画を最大30作品紹介。513作品のヨミピク漫画カタログから、作品ページ・感想・「読みたい」につなげて探せます。`,
+    description: `${group.label}の漫画を${group.titles.length}作品から探せます。作品ページ・感想・「読みたい」につなげて、次に読む漫画を選べます。`,
     modified: '2026-12-05',
   }))
 
