@@ -87,12 +87,13 @@ function seriesStem(value) {
     .trim()
 }
 
-function candidateScore(item, title) {
+function candidateScore(item, title, type = 'manga') {
   const info = item?.volumeInfo || {}
   const target = cleanText(title)
   const candidate = cleanText(seriesStem(info.title))
   const rawTitle = String(info.title || '')
   const categories = Array.isArray(info.categories) ? info.categories.join(' ') : ''
+  const isComic = /comic|manga|graphic novel|漫画/i.test(categories)
   let score = 0
 
   if (candidate === target) score += 100
@@ -102,9 +103,15 @@ function candidateScore(item, title) {
   if (rawGoogleImage(info)) score += 42
   else if (imageCandidates(info).length) score += 8
 
-  if (/comic|manga|graphic novel|漫画/i.test(categories)) score += 24
-  if (/第?\s*\d+\s*巻|\(\d+\)|（\d+）|\s\d{1,3}$/.test(rawTitle)) score += 14
-  if (/第?\s*1\s*巻|\(1\)|（1）|\b1\b|１/.test(rawTitle)) score += 10
+  if (type === 'manga') {
+    if (isComic) score += 24
+    if (/第?\s*\d+\s*巻|\(\d+\)|（\d+）|\s\d{1,3}$/.test(rawTitle)) score += 14
+    if (/第?\s*1\s*巻|\(1\)|（1）|\b1\b|１/.test(rawTitle)) score += 10
+  } else {
+    if (isComic) score -= 70
+    else score += 18
+    if (/fiction|literature|小説|文芸/i.test(categories)) score += 12
+  }
   return score
 }
 
@@ -228,7 +235,7 @@ export default async function handler(req, res) {
       }
 
       const scored = candidates
-        .map((item) => ({ item, score: candidateScore(item, knownTitle) }))
+        .map((item) => ({ item, score: candidateScore(item, knownTitle, type) }))
         .filter(({ score }) => score >= 45)
         .sort((a, b) => b.score - a.score)
 
@@ -253,7 +260,7 @@ export default async function handler(req, res) {
         let candidates = await requestGoogle(`intitle:${title}`, true, 8).catch(() => [])
 
         const best = () => candidates
-          .map((item) => ({ item, score: candidateScore(item, title) }))
+          .map((item) => ({ item, score: candidateScore(item, title, type) }))
           .sort((a, b) => b.score - a.score)[0]?.item || null
 
         let selected = best()
@@ -325,7 +332,7 @@ export default async function handler(req, res) {
         const candidates = await requestGoogle(`intitle:${title}`, false, 10).catch(() => [])
         const best = candidates
           .filter((candidate) => rawGoogleImage(candidate?.volumeInfo))
-          .map((candidate) => ({ candidate, score: candidateScore(candidate, title) }))
+          .map((candidate) => ({ candidate, score: candidateScore(candidate, title, type) }))
           .sort((a, b) => b.score - a.score)[0]?.candidate
 
         return best ? { index, value: normalize(best) } : null
