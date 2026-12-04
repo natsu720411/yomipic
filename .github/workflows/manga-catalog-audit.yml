@@ -1,0 +1,30 @@
+name: Manga catalog audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 2 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit a rotating batch of manga covers
+        shell: bash
+        run: |
+          WEEK=$(date -u +%V)
+          OFFSET=$(( (10#$WEEK * 20) % 500 ))
+          URL="https://yomipic.vercel.app/api/catalog-audit?offset=$OFFSET&limit=20"
+          echo "Checking: $URL"
+          curl --fail --silent --show-error "$URL" -o audit.json
+          cat audit.json | jq .
+          echo "## YomiPic manga catalog audit" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Offset: $OFFSET" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Checked: $(jq -r '.checked' audit.json)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Issues: $(jq -r '.issueCount' audit.json)" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          jq '.issues' audit.json >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"

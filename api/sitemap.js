@@ -1,4 +1,5 @@
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
+import { mangaCatalogGroups } from '../manga-catalog-data.js'
 
 function env() {
   const rawUrl = String(process.env.VITE_SUPABASE_URL || '').trim()
@@ -53,7 +54,7 @@ function detailUrl(row) {
 }
 
 const STATIC_LASTMOD = '2026-10-06'
-const HOME_LASTMOD = '2026-12-02'
+const HOME_LASTMOD = '2026-12-05'
 const landingLastmod = (path) => {
   if (path === '/ranking/manga') return '2026-11-24'
   if (path === '/guide/manga/completed') return '2026-12-02'
@@ -90,7 +91,7 @@ const completedStaticSeriesPages = completedMangaPicks.map(
 
 const allStaticSeriesPages = [...new Set([...staticSeriesPages, ...completedStaticSeriesPages])]
 
-const landingPages = [
+const landingPages = [...new Set([
   '/ranking/manga',
   '/ranking/novel',
   '/theme/manga/romance',
@@ -101,6 +102,7 @@ const landingPages = [
   '/theme/manga/isekai',
   '/theme/manga/sports',
   '/theme/manga/horror',
+  ...mangaCatalogGroups.map((group) => `/theme/manga/${group.slug}`),
   '/theme/novel/romance',
   '/theme/novel/youth',
   '/theme/novel/mystery',
@@ -118,7 +120,7 @@ const landingPages = [
   '/guide/novel/binge',
   '/guide/novel/college',
   '/guide/novel/short',
-]
+])]
 
 function landingUrl(path) {
   return `https://yomipic.vercel.app${path}`

@@ -212,10 +212,8 @@ export default async function handler(req, res) {
         const second = first.filter((item) => rawGoogleImage(item?.volumeInfo)).length < 4
           ? await requestGoogle(`${variant} 1 漫画`, false, 20).catch(() => [])
           : []
-        const seen = new Set(candidates.map((item) => item.id))
-        candidates = [...candidates, ...first.filter((item) => !seen.has(item.id))]
-        for (const item of second) {
-          if (!seen.has(item.id) && !candidates.some((candidate) => candidate.id === item.id)) candidates.push(item)
+        for (const item of [...first, ...second]) {
+          if (!candidates.some((candidate) => candidate.id === item.id)) candidates.push(item)
         }
       }
 
@@ -224,19 +222,17 @@ export default async function handler(req, res) {
         .filter(({ score }) => score >= 45)
         .sort((a, b) => b.score - a.score)
 
-      const seen = new Set()
-      const items = scored
-        .map(({ item }) => normalize(item))
-        .filter((item) => {
-          if (seen.has(item.id)) return false
-          seen.add(item.id)
-          return true
-        })
-        .slice(0, 12)
+      const best = scored[0]?.item || null
+      if (best) {
+        const representative = normalize(best)
+        representative.title = knownCatalogTitle
+        representative.seriesTitle = knownCatalogTitle
+        representative.availableVolumes = scored.length
+        representative.imageCandidates = [...new Set(scored.flatMap(({ item }) => imageCandidates(item?.volumeInfo)).filter(Boolean))].slice(0, 8)
+        representative.image = representative.imageCandidates[0] || representative.image
 
-      if (items.length) {
-        res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=172800')
-        return res.status(200).json({ items, curated: true, knownTitle: true })
+        res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800')
+        return res.status(200).json({ items: [representative], curated: true, knownTitle: true, collapsedSeries: true })
       }
     }
 
@@ -334,8 +330,19 @@ export default async function handler(req, res) {
       }
     }
 
+    const collapsed = new Map()
+    for (const item of items) {
+      const canonicalTitle = seriesStem(item.title)
+      const key = cleanText(canonicalTitle)
+      if (!key) continue
+      const candidate = { ...item, title: canonicalTitle, seriesTitle: canonicalTitle }
+      const previous = collapsed.get(key)
+      if (!previous || (!previous.image && candidate.image)) collapsed.set(key, candidate)
+    }
+    items = [...collapsed.values()]
+
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=7200')
-    return res.status(200).json({ items, curated: false })
+    return res.status(200).json({ items, curated: false, collapsedSeries: true })
   } catch (error) {
     const status = Number(error.status) || 500
     return res.status(status).json({

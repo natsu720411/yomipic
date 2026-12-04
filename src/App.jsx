@@ -52,6 +52,19 @@ const discoveryTopics = [
   { slug: 'historical', label: '歴史小説', query: '歴史', type: 'novel', emoji: '🏯', description: '戦国・幕末など歴史の人物や時代を描いた定番小説を探せます。' },
 ]
 
+const existingMangaTopicSlugs = new Set(discoveryTopics.filter((topic) => topic.type === 'manga').map((topic) => topic.slug))
+for (const group of mangaCatalogGroups) {
+  if (existingMangaTopicSlugs.has(group.slug)) continue
+  discoveryTopics.push({
+    slug: group.slug,
+    label: group.label,
+    query: group.query,
+    type: 'manga',
+    emoji: group.emoji,
+    description: `${group.label}の定番・人気作品をヨミピクの漫画カタログから探せます。`,
+  })
+}
+
 const popularSeries = [
   { type: 'manga', title: 'キングダム', author: '原泰久' },
   { type: 'manga', title: '葬送のフリーレン', author: '山田鐘人' },
@@ -101,7 +114,6 @@ const searchAliases = [
   ['manga', '五等分', '五等分の花嫁'],
   ['manga', '高木さん', 'からかい上手の高木さん'],
   ['novel', 'ヘイルメアリー', 'プロジェクト・ヘイル・メアリー'],
-  ['novel', '変な家', '変な家2 ～11の間取り図～'],
 ]
 
 function normalizeSearchText(value) {
@@ -110,6 +122,34 @@ function normalizeSearchText(value) {
     .toLowerCase()
     .replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60))
     .replace(/[\s　・･:：!！?？,，.。'"“”‘’「」『』【】()（）\[\]<>＜＞\-―ー]/g, '')
+}
+
+const SEARCH_CACHE_KEY = 'yomipic-search-cache-v2'
+
+function readSearchCache(type, term) {
+  try {
+    const all = JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY) || '{}')
+    const key = `${type}:${normalizeSearchText(term)}`
+    const row = all[key]
+    if (!row || !Array.isArray(row.items) || Date.now() - Number(row.savedAt || 0) > Number(row.ttl || 0)) return null
+    return row.items
+  } catch {
+    return null
+  }
+}
+
+function writeSearchCache(type, term, items, ttl) {
+  try {
+    const current = JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY) || '{}')
+    const key = `${type}:${normalizeSearchText(term)}`
+    current[key] = { items, savedAt: Date.now(), ttl }
+    const trimmed = Object.fromEntries(
+      Object.entries(current)
+        .sort((a, b) => Number(b[1]?.savedAt || 0) - Number(a[1]?.savedAt || 0))
+        .slice(0, 80)
+    )
+    localStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(trimmed))
+  } catch {}
 }
 
 function editDistance(a, b) {
@@ -648,6 +688,11 @@ export default function App() {
   })
   const [searchFocused, setSearchFocused] = useState(false)
   const [catalogueExpanded, setCatalogueExpanded] = useState(false)
+  const [catalogueQuery, setCatalogueQuery] = useState('')
+  const [catalogueGroup, setCatalogueGroup] = useState('all')
+  const [catalogueStatus, setCatalogueStatus] = useState('all')
+  const [catalogueLength, setCatalogueLength] = useState('all')
+  const [catalogueSort, setCatalogueSort] = useState('featured')
   const [searchHistory, setSearchHistory] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('yomipic-search-history') || '[]')
@@ -752,38 +797,78 @@ export default function App() {
     return filtered
   }, [completedVolumeFilter, completedGenreFilter, completedSort])
 
+  const catalogueWorks = useMemo(() => mangaCatalog.map((work, index) => {
+    const completed = completedMangaPicks.find((item) => seriesKey('manga', item.title) === seriesKey('manga', work.title))
+    const popular = popularSeries.find((item) => item.type === 'manga' && seriesKey('manga', item.title) === seriesKey('manga', work.title))
+    const volumeCount = completedVolumeCount(completed || {})
+    return {
+      ...work,
+      id: `catalog-${index}`,
+      type: 'manga',
+      genre: work.category,
+      author: completed?.author || popular?.author || '',
+      volumes: completed?.volumes || '',
+      volumeCount,
+      completed: Boolean(completed),
+      note: completed?.note || `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`,
+      catalogIndex: index,
+    }
+  }), [])
+
+  const filteredCatalogueWorks = useMemo(() => {
+    const term = normalizeSearchText(catalogueQuery)
+    let rows = catalogueWorks.filter((work) => {
+      if (term && !normalizeSearchText(`${work.title} ${work.author || ''} ${work.category}`).includes(term)) return false
+      if (catalogueGroup !== 'all' && work.slug !== catalogueGroup) return false
+      if (catalogueStatus === 'completed' && !work.completed) return false
+      if (catalogueStatus === 'other' && work.completed) return false
+      if (catalogueLength === 'short' && !(work.volumeCount > 0 && work.volumeCount <= 10)) return false
+      if (catalogueLength === 'medium' && !(work.volumeCount >= 11 && work.volumeCount <= 20)) return false
+      if (catalogueLength === 'long' && !(work.volumeCount >= 21)) return false
+      return true
+    })
+
+    if (catalogueSort === 'az') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'ja'))
+    if (catalogueSort === 'completed') rows = [...rows].sort((a, b) => Number(b.completed) - Number(a.completed) || a.catalogIndex - b.catalogIndex)
+    return rows
+  }, [catalogueWorks, catalogueQuery, catalogueGroup, catalogueStatus, catalogueLength, catalogueSort])
+
+  const catalogueVisibleGroups = useMemo(() => mangaCatalogGroups
+    .map((group) => ({
+      ...group,
+      works: filteredCatalogueWorks.filter((work) => work.slug === group.slug),
+    }))
+    .filter((group) => group.works.length > 0), [filteredCatalogueWorks])
+
   const diagnosisReady = Boolean(diagnosisAnswers.mood && diagnosisAnswers.length && diagnosisAnswers.pace)
 
   const diagnosisRecommendations = useMemo(() => {
     if (!diagnosisReady) return []
 
     const moodMatch = {
-      hot: /スポーツ|バトル|ヒーロー|冒険/,
-      emotional: /青春|人間ドラマ|音楽|恋愛/,
-      romance: /恋愛|ラブコメ/,
-      mystery: /サスペンス|ミステリー|SF|ダークファンタジー/,
+      hot: /スポーツ|バトル|冒険|歴史|メカ/,
+      emotional: /青春|人間ドラマ|音楽|芸術|少女|女性|日常|癒/,
+      romance: /恋愛|ラブコメ|少女|女性/,
+      mystery: /サスペンス|ミステリー|SF|頭脳|ホラー|怪異/,
     }[diagnosisAnswers.mood]
 
-    return completedMangaPicks
+    return catalogueWorks
       .map((work, index) => {
-        const count = completedVolumeCount(work)
-        let score = 50 - index * 0.45
-
-        if (moodMatch?.test(work.category)) score += 18
-
-        if (diagnosisAnswers.length === 'short' && count > 0 && count <= 10) score += 16
-        if (diagnosisAnswers.length === 'medium' && count >= 11 && count <= 20) score += 16
-        if (diagnosisAnswers.length === 'long' && count >= 21) score += 16
-
-        if (diagnosisAnswers.pace === 'binge' && /一気|続き|謎|テンポ|伏線/.test(work.note)) score += 12
-        if (diagnosisAnswers.pace === 'deep' && /成長|人間|世界観|じっくり|濃密/.test(work.note)) score += 12
-        if (diagnosisAnswers.pace === 'easy' && count > 0 && count <= 15) score += 10
-
+        const count = work.volumeCount || 0
+        let score = 30 + Math.max(0, 18 - index * 0.025)
+        if (moodMatch?.test(work.category)) score += 24
+        if (diagnosisAnswers.length === 'short') score += count > 0 && count <= 10 ? 22 : count ? -6 : 1
+        if (diagnosisAnswers.length === 'medium') score += count >= 11 && count <= 20 ? 22 : count ? -4 : 2
+        if (diagnosisAnswers.length === 'long') score += count >= 21 ? 20 : !count ? 6 : 0
+        if (diagnosisAnswers.pace === 'binge' && /バトル|冒険|ミステリー|サスペンス|頭脳|ホラー/.test(work.category)) score += 14
+        if (diagnosisAnswers.pace === 'deep' && /歴史|人間ドラマ|SF|青年|医療|仕事|芸術/.test(work.category)) score += 14
+        if (diagnosisAnswers.pace === 'easy' && /コメディ|日常|癒|恋愛|ラブコメ|グルメ/.test(work.category)) score += 14
+        if (work.completed) score += 4
         return { ...work, diagnosisScore: score }
       })
       .sort((a, b) => b.diagnosisScore - a.diagnosisScore)
       .slice(0, 3)
-  }, [diagnosisAnswers, diagnosisReady])
+  }, [diagnosisAnswers, diagnosisReady, catalogueWorks])
 
   const compareWorks = useMemo(
     () => compareTitles.map((title) => completedMangaPicks.find((work) => work.title === title)).filter(Boolean),
@@ -1115,6 +1200,14 @@ export default function App() {
   )
 
   const rankingIsEmpty = works.length === 0
+  const extendedRankingWorks = useMemo(() => {
+    if (type !== 'manga') return []
+    const topKeys = new Set((starterByType.manga || []).map((work) => seriesKey('manga', work.title)))
+    return catalogueWorks
+      .filter((work) => !topKeys.has(seriesKey('manga', work.title)))
+      .slice(0, 70)
+      .map((work, index) => ({ ...work, rank: 31 + index }))
+  }, [type, starterByType.manga, catalogueWorks])
 
   const bookshelfWorks = useMemo(() => {
     const bySeries = new Map()
@@ -1160,24 +1253,24 @@ export default function App() {
     if (!signals.length) return []
 
     const seen = new Set(signals.map((work) => seriesKey(work.type, work.title)))
-    const groupCounts = new Map()
+    const categoryCounts = new Map()
 
     for (const signal of signals) {
       if (signal.type !== 'manga') continue
-      const known = completedMangaPicks.find((work) => seriesKey('manga', work.title) === seriesKey('manga', signal.title))
-      const group = completedGenreGroup(known?.category || signal.genre || '')
-      groupCounts.set(group, (groupCounts.get(group) || 0) + 1)
+      const known = catalogueWorks.find((work) => seriesKey('manga', work.title) === seriesKey('manga', signal.title))
+      const category = known?.category || signal.genre || ''
+      if (category) categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1)
     }
 
-    return completedMangaPicks
+    return catalogueWorks
       .filter((work) => !seen.has(seriesKey('manga', work.title)))
-      .map((work, index) => ({
+      .map((work) => ({
         ...work,
-        personalScore: (groupCounts.get(completedGenreGroup(work.category)) || 0) * 18 + Math.max(0, 30 - index * 0.2),
+        personalScore: (categoryCounts.get(work.category) || 0) * 24 + Math.max(0, 22 - work.catalogIndex * 0.02) + (work.completed ? 3 : 0),
       }))
       .sort((a, b) => b.personalScore - a.personalScore)
       .slice(0, 6)
-  }, [recentViews, readWorks, bookshelfWorks])
+  }, [recentViews, readWorks, bookshelfWorks, catalogueWorks])
 
   const detailDbId = detailWork ? (detailWork.dbId || dbWorkId(detailWork)) : ''
   const detailSeriesKey = detailWork ? seriesKey(detailWork.type, detailWork.seriesTitle || detailWork.title) : ''
@@ -1924,20 +2017,26 @@ export default function App() {
     setLiveError('')
 
     try {
-      const response = await fetch(`/api/books?q=${encodeURIComponent(resolvedTerm)}&type=${targetType}`)
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || '検索に失敗しました')
+      const exactCatalogMatch = targetType === 'manga' && mangaCatalog.some((work) => normalizeSearchText(work.title) === normalizeSearchText(resolvedTerm))
+      const cached = readSearchCache(targetType, resolvedTerm)
+      let rawItems = cached
+
+      if (!rawItems) {
+        const response = await fetch(`/api/books?q=${encodeURIComponent(resolvedTerm)}&type=${targetType}`)
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || '検索に失敗しました')
+        rawItems = data.items || []
+        writeSearchCache(targetType, resolvedTerm, rawItems, exactCatalogMatch ? 7 * 86400000 : 6 * 3600000)
+      }
+
       const uniqueSeries = []
       const seenSeries = new Set()
-      for (const item of (data.items || [])) {
-        const key = seriesKey(item.type, item.title)
+      for (const item of rawItems || []) {
+        const canonicalTitle = item.seriesTitle || seriesTitle(item.title)
+        const key = seriesKey(item.type, canonicalTitle)
         if (seenSeries.has(key)) continue
         seenSeries.add(key)
-        uniqueSeries.push({
-          ...item,
-          title: seriesTitle(item.title),
-          seriesTitle: seriesTitle(item.title),
-        })
+        uniqueSeries.push({ ...item, title: canonicalTitle, seriesTitle: canonicalTitle })
       }
       setLiveResults(uniqueSeries)
       trackEvent('yomipic_search', {
@@ -1945,6 +2044,7 @@ export default function App() {
         resolved_search_term: resolvedTerm,
         content_type: targetType,
         results_count: uniqueSeries.length,
+        cache_hit: Boolean(cached),
       })
       if (!options.noScroll) {
         setTimeout(() => document.getElementById('search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
@@ -2336,7 +2436,7 @@ export default function App() {
                   <div>
                     <span>YOUR PICKS</span>
                     <h3>今のあなたに、この3作品。</h3>
-                    <p>気になる2〜3作品を「比較に追加」すると、そのまま違いを見比べられます。</p>
+                    <p>513作品から診断しています。完結作品は「比較に追加」で巻数や読みごたえも見比べられます。</p>
                   </div>
                   <div className="diagnosis-share-wrap">
                     <button type="button" onClick={shareDiagnosis}><Share2 size={14} /> 診断結果を共有</button>
@@ -2349,18 +2449,20 @@ export default function App() {
                     return (
                       <article key={work.title}>
                         <b>{index + 1}</b>
-                        <small>{work.category} ・ {work.volumes}</small>
+                        <small>{work.category} ・ {work.volumes || '巻数は作品ページで確認'}</small>
                         <h4>{work.title}</h4>
-                        <span>{work.author}</span>
+                        <span>{work.author || '著者は作品ページで確認'}</span>
                         <p>{work.note}</p>
                         <div>
                           <a href={seriesHref({ type: 'manga', title: work.title })}>作品を見る <ChevronRight size={14} /></a>
-                          <button
-                            type="button"
-                            className={comparing ? 'selected' : ''}
-                            disabled={!comparing && compareTitles.length >= 3}
-                            onClick={() => toggleCompare(work)}
-                          >{comparing ? '比較から外す' : '比較に追加'}</button>
+                          {work.completed && (
+                            <button
+                              type="button"
+                              className={comparing ? 'selected' : ''}
+                              disabled={!comparing && compareTitles.length >= 3}
+                              onClick={() => toggleCompare(work)}
+                            >{comparing ? '比較から外す' : '比較に追加'}</button>
+                          )}
                         </div>
                       </article>
                     )
@@ -2386,7 +2488,7 @@ export default function App() {
                 <a key={work.title} href={seriesHref({ type: 'manga', title: work.title })}>
                   <span>{work.category}</span>
                   <strong>{work.title}</strong>
-                  <small>{work.author} ・ {work.volumes}</small>
+                  <small>{work.author || '著者は作品ページで確認'} ・ {work.volumes || '巻数は作品ページで確認'}</small>
                   <p>{work.note}</p>
                   <ChevronRight size={16} />
                 </a>
@@ -2896,6 +2998,24 @@ export default function App() {
               ))}
             </div>
           )}
+
+          {type === 'manga' && extendedRankingWorks.length > 0 && (
+            <section className="extended-ranking" aria-labelledby="extended-ranking-title">
+              <div className="extended-ranking-head">
+                <div><span className="section-kicker">MORE PICKS</span><h3 id="extended-ranking-title">31〜100位の注目候補</h3></div>
+                <p>TOP30の外側も、513作品のカタログから次に読みたい候補を70作品まで見られます。</p>
+              </div>
+              <div className="extended-ranking-grid">
+                {extendedRankingWorks.map((work) => (
+                  <a key={work.title} href={seriesHref(work)}>
+                    <b>{work.rank}</b>
+                    <span><strong>{work.title}</strong><small>{work.category}{work.completed ? ` ・ ${work.volumes}完結` : ''}</small></span>
+                    <ChevronRight size={14} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </section>
 
         {pageRoute.kind === 'home' && weeklyTrendingWorks.length > 0 && (
@@ -3110,40 +3230,86 @@ export default function App() {
             <div className="section-top">
               <div>
                 <span className="section-kicker">MANGA CATALOG</span>
-                <h2>漫画をもっと探す。</h2>
-                <p>定番・人気作を中心に、現在 <strong>{mangaCatalog.length}作品</strong> をジャンル別に登録しています。作品名を押すと書影つきで検索します。</p>
+                <h2>{mangaCatalog.length}作品から漫画を探す。</h2>
+                <p>作品名・ジャンル・完結状況・巻数で絞り込みできます。登録外の作品も上部の検索からGoogle Booksで探せます。</p>
               </div>
               <button className="catalogue-toggle" type="button" onClick={() => setCatalogueExpanded((value) => !value)}>
-                {catalogueExpanded ? 'コンパクト表示' : 'もっと作品を見る'}
+                {catalogueExpanded ? '表示を少なくする' : '結果をもっと見る'}
               </button>
             </div>
-            <div className="manga-catalogue-groups">
-              {mangaCatalogGroups.map((group) => (
-                <article key={group.slug} className="manga-catalogue-group">
-                  <div className="manga-catalogue-group-head">
-                    <span>{group.emoji}</span>
-                    <div>
-                      <strong>{group.label}</strong>
-                      <small>{group.titles.length}作品</small>
-                    </div>
-                  </div>
-                  <div className="manga-title-chips">
-                    {group.titles.slice(0, catalogueExpanded ? group.titles.length : 8).map((title) => (
-                      <a
-                        key={`${group.slug}-${title}`}
-                        href={searchHref(title, 'manga')}
-                        onClick={(event) => {
-                          event.preventDefault()
-                          searchBooks(null, title, 'manga')
-                        }}
-                      >
-                        {title}
-                      </a>
-                    ))}
-                  </div>
-                </article>
-              ))}
+
+            <div className="catalogue-filter-panel">
+              <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="登録作品から作品名で絞り込み" /></label>
+              <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
+                <option value="all">全ジャンル</option>
+                {mangaCatalogGroups.map((group) => <option key={group.slug} value={group.slug}>{group.emoji} {group.label}</option>)}
+              </select>
+              <select value={catalogueStatus} onChange={(event) => setCatalogueStatus(event.target.value)} aria-label="完結状況">
+                <option value="all">完結状況すべて</option>
+                <option value="completed">完結済み</option>
+                <option value="other">完結情報なし・連載中含む</option>
+              </select>
+              <select value={catalogueLength} onChange={(event) => setCatalogueLength(event.target.value)} aria-label="巻数">
+                <option value="all">巻数すべて</option>
+                <option value="short">10巻以内</option>
+                <option value="medium">11〜20巻</option>
+                <option value="long">21巻以上</option>
+              </select>
+              <select value={catalogueSort} onChange={(event) => setCatalogueSort(event.target.value)} aria-label="並び順">
+                <option value="featured">おすすめ順</option>
+                <option value="az">50音・タイトル順</option>
+                <option value="completed">完結作品を先に</option>
+              </select>
             </div>
+
+            <div className="catalogue-result-summary">
+              <strong>{filteredCatalogueWorks.length}作品</strong>
+              <span>条件に一致</span>
+              {(catalogueQuery || catalogueGroup !== 'all' || catalogueStatus !== 'all' || catalogueLength !== 'all') && (
+                <button type="button" onClick={() => {
+                  setCatalogueQuery('')
+                  setCatalogueGroup('all')
+                  setCatalogueStatus('all')
+                  setCatalogueLength('all')
+                }}>条件をクリア</button>
+              )}
+            </div>
+
+            <div className="manga-catalogue-groups">
+              {catalogueVisibleGroups.map((group) => {
+                const visible = group.works.slice(0, catalogueExpanded ? group.works.length : 8)
+                return (
+                  <article key={group.slug} className="manga-catalogue-group">
+                    <div className="manga-catalogue-group-head">
+                      <span>{group.emoji}</span>
+                      <div>
+                        <a href={topicHref({ type: 'manga', slug: group.slug })}><strong>{group.label}</strong></a>
+                        <small>{group.works.length}作品 ・ ジャンルページあり</small>
+                      </div>
+                    </div>
+                    <div className="manga-title-chips">
+                      {visible.map((work) => (
+                        <a
+                          key={`${group.slug}-${work.title}`}
+                          href={seriesHref(work)}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            searchBooks(null, work.title, 'manga')
+                          }}
+                          title={work.completed ? `完結・${work.volumes}` : work.category}
+                        >
+                          {work.completed ? '✅ ' : ''}{work.title}
+                        </a>
+                      ))}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            {!catalogueVisibleGroups.length && (
+              <div className="search-status"><Search size={24} /><h3>条件に合う登録作品がありません</h3><p>条件を減らすか、上部の検索でサイト未登録作品も探せます。</p></div>
+            )}
           </section>
         )}
 

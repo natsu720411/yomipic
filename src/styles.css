@@ -2943,3 +2943,56 @@ footer small { font-size: 10px; }
   .manga-catalogue-groups { grid-template-columns:1fr; }
   .catalogue-toggle { align-self:flex-start; }
 }
+
+
+/* Catalog filters and ranking expansion */
+.catalogue-filter-panel {
+  display:grid;
+  grid-template-columns:minmax(240px,1.4fr) repeat(4,minmax(130px,.7fr));
+  gap:8px;
+  margin-bottom:12px;
+  padding:12px;
+  border:1px solid #e6dfeb;
+  border-radius:15px;
+  background:#fbf9fd;
+}
+.catalogue-filter-panel select,
+.catalogue-search {
+  min-height:40px;
+  border:1px solid #ddd5e6;
+  border-radius:10px;
+  background:white;
+  color:#625a6c;
+  font-size:10px;
+  font-weight:800;
+}
+.catalogue-filter-panel select { padding:0 9px; }
+.catalogue-search { display:flex;align-items:center;gap:7px;padding:0 10px; }
+.catalogue-search svg { color:#988fa0;flex:0 0 auto; }
+.catalogue-search input { width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:11px; }
+.catalogue-result-summary { display:flex;align-items:center;gap:7px;margin:0 0 12px;color:#8d8496;font-size:9px; }
+.catalogue-result-summary strong { color:var(--ink);font-size:12px; }
+.catalogue-result-summary button { margin-left:auto;border:0;background:transparent;color:var(--purple);font-size:9px;font-weight:900; }
+.manga-catalogue-group-head a { color:inherit; }
+.extended-ranking { margin-top:28px;padding-top:24px;border-top:1px solid var(--line); }
+.extended-ranking-head { display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:12px; }
+.extended-ranking-head h3 { margin:5px 0 0;font-size:21px;letter-spacing:-.03em; }
+.extended-ranking-head p { margin:0;max-width:520px;color:#887f91;font-size:9px;line-height:1.65;text-align:right; }
+.extended-ranking-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px; }
+.extended-ranking-grid a { min-width:0;padding:9px 10px;border:1px solid #e7e1eb;border-radius:10px;background:#fbfafd;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center; }
+.extended-ranking-grid a > b { color:var(--purple);font-size:10px;text-align:center; }
+.extended-ranking-grid a > span { min-width:0;display:grid;gap:2px; }
+.extended-ranking-grid strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px; }
+.extended-ranking-grid small { color:#968d9e;font-size:8px; }
+.extended-ranking-grid svg { color:#aaa1b2; }
+@media (max-width:900px) {
+  .catalogue-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .catalogue-search { grid-column:1/-1; }
+}
+@media (max-width:620px) {
+  .catalogue-filter-panel { grid-template-columns:1fr; }
+  .catalogue-search { grid-column:auto; }
+  .extended-ranking-head { align-items:flex-start;flex-direction:column; }
+  .extended-ranking-head p { text-align:left; }
+  .extended-ranking-grid { grid-template-columns:1fr; }
+}

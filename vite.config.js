@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { staticSeoItems } from './seo-static-data.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
+import { mangaCatalogGroups } from './manga-catalog-data.js'
 
 const baseSeriesPages = [
   ['manga', 'キングダム', '原泰久'],
@@ -55,11 +56,21 @@ const seriesPages = [
   })),
 ].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index)
 
+const legacyMangaThemeSlugs = new Set(['romance','youth','fantasy','mystery','emotional','isekai','sports','horror'])
+const catalogThemePages = mangaCatalogGroups
+  .filter((group) => !legacyMangaThemeSlugs.has(group.slug))
+  .map((group) => ({
+    path: `theme/manga/${group.slug}`,
+    title: `${group.label}おすすめ漫画｜人気・定番作品｜ヨミピク`,
+    description: `${group.label}のおすすめ漫画を最大30作品紹介。513作品のヨミピク漫画カタログから、作品ページ・感想・「読みたい」につなげて探せます。`,
+    modified: '2026-12-05',
+  }))
+
 const seoPages = [
   {
     path: 'ranking/manga',
-    title: '漫画おすすめランキング2026｜人気作品30選・完結/ジャンル別｜ヨミピク',
-    description: '2026年のおすすめ漫画30作品を紹介。オリコンの読者10,564人調査を初期順位の参考に、ヨミピク内の「読みたい」と感想も反映。完結漫画やジャンル別にも探せます。',
+    title: '漫画おすすめランキング2026｜TOP30＋注目候補100作品｜ヨミピク',
+    description: '2026年のおすすめ漫画TOP30に加え、513作品のカタログから31〜100位の注目候補も掲載。完結漫画や21ジャンルから次に読む作品を探せます。',
     modified: '2026-11-24',
   },
   {
@@ -75,6 +86,7 @@ const seoPages = [
   { path: 'theme/manga/isekai', title: '異世界漫画おすすめ・人気作品｜ヨミピク', description: '転生・召喚・異世界冒険など、人気の異世界漫画・定番作品を中心に紹介します。' },
   { path: 'theme/manga/sports', title: 'スポーツ漫画おすすめ・人気作品｜ヨミピク', description: 'バレー、サッカー、バスケなど、熱いスポーツ漫画の人気・定番作品を紹介します。' },
   { path: 'theme/manga/horror', title: 'ホラー漫画おすすめ・人気作品｜ヨミピク', description: '怪異、都市伝説、心理ホラーなど、怖くて続きが気になるホラー漫画を探せます。' },
+  ...catalogThemePages,
   { path: 'theme/novel/romance', title: '恋愛小説おすすめ・人気作品｜ヨミピク', description: '切ない恋から温かな恋愛まで、読み継がれる恋愛小説の人気・定番作品を紹介します。' },
   { path: 'theme/novel/youth', title: '青春小説おすすめ・人気作品｜ヨミピク', description: '学生生活、友情、成長を描いた青春小説の人気・定番作品を紹介します。' },
   { path: 'theme/novel/mystery', title: 'ミステリー小説おすすめ・人気作品｜ヨミピク', description: '本格推理からサスペンスまで、人気のミステリー小説・定番作品を紹介します。' },
@@ -124,7 +136,7 @@ function relatedLinks(page) {
         ['/guide/novel/college', '大学生におすすめの小説'],
       ]
     : [
-        ['/ranking/manga', '漫画人気ランキング30選'],
+        ['/ranking/manga', '漫画人気ランキング100候補'],
         ['/guide/manga/completed', '完結漫画おすすめランキング100選'],
         ['/guide/manga/completed-adult', '大人向け完結漫画'],
         ['/guide/manga/completed-under5', '5巻以内の完結漫画'],

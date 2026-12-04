@@ -1,6 +1,15 @@
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
+import { mangaCatalogGroups } from './manga-catalog-data.js'
+
+const catalogThemeItems = Object.fromEntries(
+  mangaCatalogGroups.map((group) => [
+    `theme/manga/${group.slug}`,
+    group.titles.slice(0, 30).map((title) => [title, '']),
+  ])
+)
 
 export const staticSeoItems = {
+  ...catalogThemeItems,
   'ranking/manga': [
     ["薬屋のひとりごと", "日向夏"],
     ["葬送のフリーレン", "山田鐘人"],
