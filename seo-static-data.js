@@ -1,8 +1,8 @@
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
-import { mangaCatalogGroups } from './manga-catalog-data.js'
+import { mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
 const catalogThemeItems = Object.fromEntries(
-  mangaCatalogGroups.map((group) => [
+  [...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => [
     `theme/manga/${group.slug}`,
     group.titles.slice(0, 30).map((title) => [title, '']),
   ])
