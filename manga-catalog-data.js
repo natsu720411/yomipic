@@ -701,6 +701,86 @@ export const mangaCatalogGroups = [
   }
 ]
 
+// Cross-genre themes reuse existing catalog titles; no duplicate series are added.
+export const mangaDiscoveryThemes = [
+  {
+    "slug": "overpowered",
+    "label": "主人公最強・無双",
+    "query": "主人公最強漫画",
+    "emoji": "⚡",
+    "titles": [
+      "オーバーロード",
+      "陰の実力者になりたくて！",
+      "ありふれた職業で世界最強",
+      "賢者の孫",
+      "失格紋の最強賢者",
+      "転生したら第七王子だったので、気ままに魔術を極めます"
+    ]
+  },
+  {
+    "slug": "hidden-power",
+    "label": "実力を隠す主人公",
+    "query": "実力を隠す主人公漫画",
+    "emoji": "🎭",
+    "titles": [
+      "陰の実力者になりたくて！",
+      "斉木楠雄のΨ難",
+      "SPY×FAMILY"
+    ]
+  },
+  {
+    "slug": "school-mind",
+    "label": "学園頭脳戦",
+    "query": "学園頭脳戦漫画",
+    "emoji": "🧠",
+    "titles": [
+      "賭ケグルイ",
+      "トモダチゲーム",
+      "帝一の國",
+      "かぐや様は告らせたい"
+    ]
+  },
+  {
+    "slug": "slow-fantasy",
+    "label": "異世界スローライフ",
+    "query": "異世界スローライフ漫画",
+    "emoji": "🌿",
+    "titles": [
+      "異世界のんびり農家",
+      "スライム倒して300年、知らないうちにレベルMAXになってました",
+      "神達に拾われた男",
+      "くまクマ熊ベアー",
+      "異世界でカフェを開店しました。",
+      "とんでもスキルで異世界放浪メシ"
+    ]
+  },
+  {
+    "slug": "fantasy-food",
+    "label": "異世界グルメ",
+    "query": "異世界グルメ漫画",
+    "emoji": "🍳",
+    "titles": [
+      "ダンジョン飯",
+      "異世界食堂",
+      "異世界居酒屋「のぶ」",
+      "とんでもスキルで異世界放浪メシ",
+      "異世界でカフェを開店しました。"
+    ]
+  },
+  {
+    "slug": "secret-identity",
+    "label": "正体を隠す主人公",
+    "query": "正体を隠す漫画",
+    "emoji": "🔍",
+    "titles": [
+      "SPY×FAMILY",
+      "名探偵コナン",
+      "DEATH NOTE",
+      "陰の実力者になりたくて！"
+    ]
+  }
+]
+
 export const mangaCatalog = (() => {
   const seen = new Set()
   const rows = []
@@ -720,9 +800,10 @@ export const mangaCatalog = (() => {
   return rows
 })()
 
-const groupBySlug = (slug) => mangaCatalogGroups.find((group) => group.slug === slug)?.titles || []
+const groupBySlug = (slug) => [...mangaCatalogGroups, ...mangaDiscoveryThemes].find((group) => group.slug === slug)?.titles || []
 
 export const mangaCatalogQuerySeeds = {
+  ...Object.fromEntries(mangaDiscoveryThemes.map(group => [`manga:${group.query}`, group.titles])),
   'manga:恋愛': groupBySlug('romance').slice(0, 18),
   'manga:青春': groupBySlug('drama').slice(0, 18),
   'manga:ファンタジー': groupBySlug('fantasy').slice(0, 18),
