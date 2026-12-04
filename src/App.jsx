@@ -689,6 +689,9 @@ export default function App() {
   const [searchFocused, setSearchFocused] = useState(false)
   const [catalogueExpanded, setCatalogueExpanded] = useState(false)
   const [catalogueQuery, setCatalogueQuery] = useState('')
+  const [similarTitle, setSimilarTitle] = useState('')
+  const [readingProgress, setReadingProgress] = useState(() => { try { return JSON.parse(localStorage.getItem('yomipic-progress-v1') || '{}') || {} } catch { return {} } })
+  useEffect(() => { try { localStorage.setItem('yomipic-progress-v1', JSON.stringify(readingProgress)) } catch {} }, [readingProgress])
   const [catalogueGroup, setCatalogueGroup] = useState('all')
   const [catalogueStatus, setCatalogueStatus] = useState('all')
   const [catalogueLength, setCatalogueLength] = useState('all')
@@ -815,6 +818,12 @@ export default function App() {
     }
   }), [])
 
+  const similarWorks = useMemo(() => {
+    const seed = catalogueWorks.find((work) => work.title === similarTitle)
+    if (!seed) return []
+    return catalogueWorks.filter((work) => work.title !== seed.title && work.slug === seed.slug).sort((a,b) => (seed.volumeCount && a.volumeCount && b.volumeCount) ? Math.abs(a.volumeCount-seed.volumeCount)-Math.abs(b.volumeCount-seed.volumeCount) : 0).slice(0, 8)
+  }, [catalogueWorks, similarTitle])
+
   const filteredCatalogueWorks = useMemo(() => {
     const term = normalizeSearchText(catalogueQuery)
     let rows = catalogueWorks.filter((work) => {
@@ -847,6 +856,8 @@ export default function App() {
 
     const moodMatch = {
       hot: /スポーツ|バトル|冒険|歴史|メカ/,
+      funny: /コメディ|日常|ギャグ|ラブコメ/,
+      fantasy: /ファンタジー|異世界|冒険|魔法/,
       emotional: /青春|人間ドラマ|音楽|芸術|少女|女性|日常|癒/,
       romance: /恋愛|ラブコメ|少女|女性/,
       mystery: /サスペンス|ミステリー|SF|頭脳|ホラー|怪異/,
@@ -855,7 +866,7 @@ export default function App() {
     return catalogueWorks
       .map((work, index) => {
         const count = work.volumeCount || 0
-        let score = 30 + Math.max(0, 18 - index * 0.025)
+        let score = 0
         if (moodMatch?.test(work.category)) score += 24
         if (diagnosisAnswers.length === 'short') score += count > 0 && count <= 10 ? 22 : count ? -6 : 1
         if (diagnosisAnswers.length === 'medium') score += count >= 11 && count <= 20 ? 22 : count ? -4 : 2
@@ -864,7 +875,7 @@ export default function App() {
         if (diagnosisAnswers.pace === 'deep' && /歴史|人間ドラマ|SF|青年|医療|仕事|芸術/.test(work.category)) score += 14
         if (diagnosisAnswers.pace === 'easy' && /コメディ|日常|癒|恋愛|ラブコメ|グルメ/.test(work.category)) score += 14
         if (work.completed) score += 4
-        return { ...work, diagnosisScore: score }
+        return { ...work, diagnosisScore: score, diagnosisReason: [moodMatch?.test(work.category) ? '気分に合うジャンル' : '', (diagnosisAnswers.length === 'short' && count > 0 && count <= 10) || (diagnosisAnswers.length === 'medium' && count >= 11 && count <= 20) || (diagnosisAnswers.length === 'long' && count >= 21) ? '希望の巻数に一致' : '', !count ? '巻数未確認' : ''].filter(Boolean).join('・') || '登録作品からの候補' }
       })
       .sort((a, b) => b.diagnosisScore - a.diagnosisScore)
       .slice(0, 3)
@@ -1322,14 +1333,14 @@ export default function App() {
         .slice(0, 6)
     }
 
-    const current = completedMangaPicks.find((work) => seriesKey('manga', work.title) === detailSeriesKey)
+    const current = catalogueWorks.find((work) => seriesKey('manga', work.title) === detailSeriesKey)
     const currentGroup = completedGenreGroup(current?.category || detailWork.genre || '')
     const currentCount = completedVolumeCount(current || {})
 
-    const scored = completedMangaPicks
+    const scored = catalogueWorks
       .filter((work) => seriesKey('manga', work.title) !== detailSeriesKey)
       .map((work, index) => {
-        const sameGroup = completedGenreGroup(work.category) === currentGroup ? 28 : 0
+        const sameGroup = current?.slug && work.slug === current.slug ? 45 : completedGenreGroup(work.category) === currentGroup ? 28 : 0
         const count = completedVolumeCount(work)
         const lengthScore = currentCount && count ? Math.max(0, 14 - Math.abs(currentCount - count) * 0.45) : 0
         return { ...work, type: 'manga', genre: work.category, recommendationScore: sameGroup + lengthScore + Math.max(0, 15 - index * 0.08) }
@@ -1337,7 +1348,7 @@ export default function App() {
       .sort((a, b) => b.recommendationScore - a.recommendationScore)
 
     return scored.slice(0, 6)
-  }, [detailWork, detailSeriesKey])
+  }, [detailWork, detailSeriesKey, catalogueWorks])
 
   useEffect(() => {
     if (!detailWork && !reviewOpen) return undefined
@@ -2373,7 +2384,7 @@ export default function App() {
               <div>
                 <span className="section-kicker">3 QUESTIONS</span>
                 <h2 id="diagnosis-title">3問で、次に読む漫画を決める。</h2>
-                <p>ヨミピクの完結漫画100作品から、今の気分に合う3作品を選びます。答えはいつでも変更できます。</p>
+                <p>ヨミピクの登録漫画から、今の気分に合う3作品を選びます。答えはいつでも変更できます。</p>
               </div>
               {diagnosisReady && (
                 <button type="button" onClick={() => {
@@ -2392,6 +2403,8 @@ export default function App() {
                     ['emotional', '😭 心を動かされたい'],
                     ['romance', '💕 キュンとしたい'],
                     ['mystery', '🧠 謎・伏線を楽しみたい'],
+                    ['funny', '😂 笑いたい'],
+                    ['fantasy', '✨ 異世界に浸りたい'],
                   ].map(([value, label]) => (
                     <button key={value} type="button" className={diagnosisAnswers.mood === value ? 'active' : ''} onClick={() => setDiagnosisAnswers((prev) => ({ ...prev, mood: value }))}>{label}</button>
                   ))}
@@ -2436,7 +2449,7 @@ export default function App() {
                   <div>
                     <span>YOUR PICKS</span>
                     <h3>今のあなたに、この3作品。</h3>
-                    <p>513作品から診断しています。完結作品は「比較に追加」で巻数や読みごたえも見比べられます。</p>
+                    <p>{catalogueWorks.length}作品から診断しています。完結作品は「比較に追加」で巻数や読みごたえも見比べられます。</p>
                   </div>
                   <div className="diagnosis-share-wrap">
                     <button type="button" onClick={shareDiagnosis}><Share2 size={14} /> 診断結果を共有</button>
@@ -2453,6 +2466,7 @@ export default function App() {
                         <h4>{work.title}</h4>
                         <span>{work.author || '著者は作品ページで確認'}</span>
                         <p>{work.note}</p>
+                        <small>おすすめ理由：{work.diagnosisReason}</small>
                         <div>
                           <a href={seriesHref({ type: 'manga', title: work.title })}>作品を見る <ChevronRight size={14} /></a>
                           {work.completed && (
@@ -3107,6 +3121,8 @@ export default function App() {
                     <span>{work.genre || (work.type === 'manga' ? '漫画' : '小説')}</span>
                     <a className="bookshelf-title-link" href={detailHref(work)} onClick={(event) => { event.preventDefault(); openDetail(work) }}>{work.title}</a>
                     <p>{work.author || '著者情報なし'}</p>
+                    <label>読んだ巻数 <input type="number" min="0" max="9999" inputMode="numeric" style={{width:"5em"}} value={readingProgress[seriesKey(work.type, work.title)]?.volumes ?? ""} onChange={e => { const value = e.target.value; setReadingProgress(prev => ({...prev, [seriesKey(work.type, work.title)]: {...prev[seriesKey(work.type, work.title)], volumes: value === "" ? "" : Math.max(0,Math.min(9999,Math.floor(Number(value)||0)))}})) }} /></label>
+                    <label><input type="checkbox" checked={Boolean(readingProgress[seriesKey(work.type,work.title)]?.favorite)} onChange={e => { const checked=e.target.checked; setReadingProgress(prev => ({...prev,[seriesKey(work.type,work.title)]:{...prev[seriesKey(work.type,work.title)],favorite:checked}})) }} /> お気に入り</label>
                     <div className="bookshelf-metrics">
                       <Stars score={work.score} />
                       <span><MessageCircle size={13} /> {work.reviews}</span>
@@ -3239,6 +3255,8 @@ export default function App() {
             </div>
 
             <div className="catalogue-filter-panel">
+              <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
+              {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>同じジャンルの候補</strong><div className="manga-title-chips">{similarWorks.map(work => <a key={work.title} href={seriesHref(work)}>{work.title}</a>)}</div><small>登録ジャンルと確認済み巻数を基準に選んでいます。</small></div>}
               <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="登録作品から作品名で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
                 <option value="all">全ジャンル</option>
@@ -3545,6 +3563,8 @@ export default function App() {
                       <ExternalLink size={17} /> 書籍情報
                     </a>
                   )}
+                  <a className="detail-info-link" href={`https://books.rakuten.co.jp/search?sitem=${encodeURIComponent(detailWork.title)}`} target="_blank" rel="noopener noreferrer">楽天ブックスで探す</a>
+                  <a className="detail-info-link" href={`https://www.amazon.co.jp/s?k=${encodeURIComponent(detailWork.title)}&i=stripbooks`} target="_blank" rel="noopener noreferrer">Amazonで探す</a>
                   {shareStatus && <span className="share-status">{shareStatus}</span>}
                 </div>
               </div>
