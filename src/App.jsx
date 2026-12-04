@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
-import { mangaCatalog, mangaCatalogGroups } from '../manga-catalog-data.js'
+import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from '../manga-catalog-data.js'
 import {
   BookOpen,
   Search,
@@ -53,7 +53,7 @@ const discoveryTopics = [
 ]
 
 const existingMangaTopicSlugs = new Set(discoveryTopics.filter((topic) => topic.type === 'manga').map((topic) => topic.slug))
-for (const group of mangaCatalogGroups) {
+for (const group of [...mangaCatalogGroups, ...mangaDiscoveryThemes]) {
   if (existingMangaTopicSlugs.has(group.slug)) continue
   discoveryTopics.push({
     slug: group.slug,
@@ -828,7 +828,7 @@ export default function App() {
     const term = normalizeSearchText(catalogueQuery)
     let rows = catalogueWorks.filter((work) => {
       if (term && !normalizeSearchText(`${work.title} ${work.author || ''} ${work.category}`).includes(term)) return false
-      if (catalogueGroup !== 'all' && work.slug !== catalogueGroup) return false
+      if (catalogueGroup !== 'all' && ![...mangaCatalogGroups, ...mangaDiscoveryThemes].find(g => g.slug === catalogueGroup)?.titles.includes(work.title)) return false
       if (catalogueStatus === 'completed' && !work.completed) return false
       if (catalogueStatus === 'other' && work.completed) return false
       if (catalogueLength === 'short' && !(work.volumeCount > 0 && work.volumeCount <= 10)) return false
@@ -842,12 +842,12 @@ export default function App() {
     return rows
   }, [catalogueWorks, catalogueQuery, catalogueGroup, catalogueStatus, catalogueLength, catalogueSort])
 
-  const catalogueVisibleGroups = useMemo(() => mangaCatalogGroups
+  const catalogueVisibleGroups = useMemo(() => (mangaDiscoveryThemes.some(g => g.slug === catalogueGroup) ? mangaDiscoveryThemes.filter(g => g.slug === catalogueGroup) : mangaCatalogGroups)
     .map((group) => ({
       ...group,
-      works: filteredCatalogueWorks.filter((work) => work.slug === group.slug),
+      works: filteredCatalogueWorks.filter((work) => group.titles.includes(work.title) && (catalogueGroup !== 'all' || work.slug === group.slug)),
     }))
-    .filter((group) => group.works.length > 0), [filteredCatalogueWorks])
+    .filter((group) => group.works.length > 0), [filteredCatalogueWorks, catalogueGroup])
 
   const diagnosisReady = Boolean(diagnosisAnswers.mood && diagnosisAnswers.length && diagnosisAnswers.pace)
 
@@ -3260,7 +3260,7 @@ export default function App() {
               <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="登録作品から作品名で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
                 <option value="all">全ジャンル</option>
-                {mangaCatalogGroups.map((group) => <option key={group.slug} value={group.slug}>{group.emoji} {group.label}</option>)}
+                {[...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => <option key={group.slug} value={group.slug}>{group.emoji} {group.label}</option>)}
               </select>
               <select value={catalogueStatus} onChange={(event) => setCatalogueStatus(event.target.value)} aria-label="完結状況">
                 <option value="all">完結状況すべて</option>
