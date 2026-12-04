@@ -1,5 +1,5 @@
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
-import { mangaCatalogGroups } from '../manga-catalog-data.js'
+import { mangaCatalogGroups, mangaDiscoveryThemes } from '../manga-catalog-data.js'
 
 function env() {
   const rawUrl = String(process.env.VITE_SUPABASE_URL || '').trim()
@@ -102,7 +102,7 @@ const landingPages = [...new Set([
   '/theme/manga/isekai',
   '/theme/manga/sports',
   '/theme/manga/horror',
-  ...mangaCatalogGroups.map((group) => `/theme/manga/${group.slug}`),
+  ...[...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => `/theme/manga/${group.slug}`),
   '/theme/novel/romance',
   '/theme/novel/youth',
   '/theme/novel/mystery',
