@@ -3017,7 +3017,7 @@ export default function App() {
             <section className="extended-ranking" aria-labelledby="extended-ranking-title">
               <div className="extended-ranking-head">
                 <div><span className="section-kicker">MORE PICKS</span><h3 id="extended-ranking-title">31〜100位の注目候補</h3></div>
-                <p>TOP30の外側も、513作品のカタログから次に読みたい候補を70作品まで見られます。</p>
+                <p>TOP30の外側も、{mangaCatalog.length}作品のカタログから次に読みたい候補を70作品まで見られます。</p>
               </div>
               <div className="extended-ranking-grid">
                 {extendedRankingWorks.map((work) => (
