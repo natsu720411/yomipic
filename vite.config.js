@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { staticSeoItems } from './seo-static-data.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
-import { mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
+import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
 const baseSeriesPages = [
   ['manga', 'キングダム', '原泰久'],
@@ -70,7 +70,7 @@ const seoPages = [
   {
     path: 'ranking/manga',
     title: '漫画おすすめランキング2026｜TOP30＋注目候補100作品｜ヨミピク',
-    description: '2026年のおすすめ漫画TOP30に加え、513作品のカタログから31〜100位の注目候補も掲載。完結漫画や21ジャンルから次に読む作品を探せます。',
+    description: `2026年のおすすめ漫画TOP30に加え、${mangaCatalog.length}作品のカタログから31〜100位の注目候補も掲載。完結漫画や${mangaCatalogGroups.length}ジャンルから次に読む作品を探せます。`,
     modified: '2026-11-24',
   },
   {
