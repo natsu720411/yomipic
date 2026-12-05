@@ -286,6 +286,14 @@ function staticSeoPages() {
             </section>`
           : ''
 
+        const seriesThemes = page.workTitle && page.type === 'manga'
+          ? [...mangaCatalogGroups, ...mangaDiscoveryThemes].filter(group => group.titles.includes(page.workTitle))
+          : []
+        const seriesThemeLinks = seriesThemes.length ? `
+          <section style="margin-top:24px;padding:18px;border:1px solid #e9e4ef;border-radius:16px">
+            <h2 style="font-size:20px;margin:0 0 10px">この漫画に関連する特集</h2>
+            <p style="line-height:1.9">${seriesThemes.map(group => `<a href="/theme/manga/${group.slug}" style="margin-right:12px">${escapeHtml(group.label)}</a>`).join('')}</p>
+          </section>` : ''
         const seriesSupport = page.volumes
           ? `
             <section style="margin-top:30px;padding:22px;border:1px solid #e9e4ef;border-radius:16px">
@@ -306,6 +314,7 @@ function staticSeoPages() {
             ${itemList}
             ${completedSupport}
             ${seriesSupport}
+            ${seriesThemeLinks}
             <nav aria-label="関連ページ" style="margin-top:38px;padding-top:22px;border-top:1px solid #e9e4ef">
               <strong style="display:block;margin-bottom:12px">関連ページ</strong>
               ${related}
