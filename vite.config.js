@@ -153,6 +153,20 @@ function staticSeoPages() {
     name: 'yomipic-static-seo-pages',
     apply: 'build',
     closeBundle() {
+      const knownTitles = new Set(mangaCatalog.map(work=>work.title))
+      const slugs = [...mangaCatalogGroups,...mangaDiscoveryThemes].map(group=>group.slug)
+      if(new Set(slugs).size!==slugs.length) throw Error('Duplicate manga theme slug')
+      for(const group of mangaDiscoveryThemes) {
+        if(group.titles.some(title=>!knownTitles.has(title))) throw Error('Unknown title in theme: '+group.slug)
+        if(new Set(group.titles).size!==group.titles.length) throw Error('Duplicate title in theme: '+group.slug)
+      }
+      const normalizedTitles = new Set()
+      for(const title of knownTitles) {
+        const key=title.normalize('NFKC').toLowerCase().replace(/[\s!！?？・。、―－\-]/g,'')
+        if(normalizedTitles.has(key)) throw Error('Normalized duplicate manga title: '+title)
+        normalizedTitles.add(key)
+      }
+      console.info('[catalog audit] '+knownTitles.size+' distinct titles; '+slugs.length+' groups and themes')
       const dist = path.resolve('dist')
       const indexPath = path.join(dist, 'index.html')
       if (!fs.existsSync(indexPath)) return
