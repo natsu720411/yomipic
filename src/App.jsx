@@ -277,6 +277,9 @@ function curatedSeriesInfo(type, title) {
 
 // Confirmed official links; absent entries mean unconfirmed, not "not adapted".
 const verifiedAdaptations = {
+  '鬼滅の刃': {anime:'https://kimetsu.com/anime/'},
+  'BLEACH': {anime:'https://bleach-anime.com/'},
+  '逃げ上手の若君': {anime:'https://nigewaka.run/'},
   'ハイキュー!!': {anime:'https://haikyu.jp/index.html'},
   'SPY×FAMILY': {anime:'https://spy-family.net/tvseries/'},
   '葬送のフリーレン': {anime:'https://frieren-anime.jp/'},
@@ -285,11 +288,30 @@ const verifiedAdaptations = {
   'ゴールデンカムイ': {live:'https://kamuy-movie.com/movie/index.html'},
 }
 const officialReadingGuides = [
+  {name:'ドラゴンボール',titles:['DRAGON BALL','ドラゴンボール超'],note:'原作DRAGON BALLを読み、続編のドラゴンボール超へ進むのが分かりやすいです。',url:'https://dragon-ball-official.com/about'},
+  {name:'ジョジョの奇妙な冒険',titles:['ジョジョの奇妙な冒険'],note:'原作の第1部から部番号順に読み進めるのがおすすめです。公式コミックス一覧で各部を確認できます。',url:'https://jojo-portal.com/comics/'},
   {name:'NARUTO / BORUTO',titles:['NARUTO―ナルト―','BORUTO―ボルト―'],note:'まずNARUTO本編、その後に次世代を描くBORUTOを読むと分かりやすいです。',url:'https://www.shonenjump.com/j/rensai/boruto/'},
   {name:'進撃の巨人',titles:['進撃の巨人','進撃の巨人 悔いなき選択'],note:'本編を先に読み、リヴァイの過去を描く外伝を後から読むのがおすすめです。',url:'https://www.kodansha.co.jp/titles/1000006632'},
   {name:'名探偵コナン',titles:['名探偵コナン','名探偵コナン ゼロの日常'],note:'本編で登場人物を知ってから、ゼロの日常を外伝として楽しめます。',url:'https://shogakukan-comic.jp/book-series?cd=47391'},
 ]
-const officialSampleLinks = {'名探偵コナン ゼロの日常':'https://shogakukan-comic.jp/book-series?cd=47391'}
+const officialSampleLinks = {'名探偵コナン ゼロの日常':'https://shogakukan-comic.jp/book-series?cd=47391',
+  'ONE PIECE':'https://www.shonenjump.com/j/rensai/onepiece/',
+  'しのびごと':'https://www.shonenjump.com/j/rensai/shinobigoto/',
+  '悪祓士のキヨシくん':'https://www.shonenjump.com/j/rensai/exorcistkiyoshi/',
+  '魔男のイチ':'https://www.shonenjump.com/j/rensai/madannoichi/',
+  'ルリドラゴン':'https://www.shonenjump.com/j/rensai/ruri/',
+  '鵺の陰陽師':'https://www.shonenjump.com/j/rensai/nueno/',
+  'あかね噺':'https://www.shonenjump.com/j/rensai/akane/'
+}
+function StorePriceComparison({title}) {
+  const [prices,setPrices]=useState({})
+  const [volume,setVolume]=useState('')
+  const query=encodeURIComponent(title+(volume?' '+volume+'巻':''))
+  const stores=[['楽天Kobo','https://books.rakuten.co.jp/search?sitem='+query],['Amazon Kindle','https://www.amazon.co.jp/s?k='+query+'&i=digital-text'],['BOOK☆WALKER','https://bookwalker.jp/search/?word='+query]]
+  const comparable=Object.entries(prices).filter(([,p])=>p!==''&&Number.isFinite(Number(p))&&Number(p)>=0)
+  const cheapest=comparable.length>=2?Math.min(...comparable.map(([,p])=>Number(p))):null
+  return <section className="detail-guide-section"><h2>電子書籍ストア比較</h2><p>各ストアで同じ巻・版の税込価格を確認して入力すると比較できます。価格は自動取得していません。</p><label>巻数（任意） <input type="number" min="1" max="999" value={volume} onChange={e=>{setVolume(e.target.value);setPrices({})}}/></label><div className="detail-facts">{stores.map(([name,href])=><div key={name} style={{display:'grid',gap:8,flex:'1 1 170px'}}><a href={href} target="_blank" rel="noopener noreferrer">{name}で確認</a><label>税込価格（円）<input type="number" min="0" max="999999" step="1" inputMode="numeric" value={prices[name]??''} onChange={e=>setPrices(prev=>({...prev,[name]:e.target.value}))}/></label>{cheapest!==null&&prices[name]!==''&&Number(prices[name])===cheapest&&<strong>入力した中で最安</strong>}</div>)}</div><small>クーポンやポイント還元は含めません。最終価格は各書店で確認してください。</small></section>
+}
 function localDayKey() {const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function localMangaProfile(catalogue, library, progress) {
   const titles=new Set(library.filter(w=>w.type==='manga').map(w=>w.title))
@@ -3852,6 +3874,7 @@ export default function App() {
               <p className="detail-volume-note">情報源：ヨミピク登録カタログ・完結漫画データ{detailWork.sourceId ? '・Google Books' : ''}。巻数と完結状況は確認済みの登録情報だけを表示します。</p>
             </section>}
 
+            <StorePriceComparison key={detailSeriesKey} title={detailWork.title}/>
             <section className="detail-reviews-section">
               <div className="detail-section-head">
                 <div>
