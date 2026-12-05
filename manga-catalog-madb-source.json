@@ -148,7 +148,13 @@
       "publisher": "芳文社　∥　ホウブンシャ",
       "firstPublicationYear": 2020,
       "editorialGenre": "fantasy",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialIntroduction": {
+        "summary": "かつて世界を救った勇者のもとに、復活した魔王が現れる。",
+        "recommendation": "勇者と魔王の立場をひねった日常コメディが好きな人に。",
+        "sourceUrl": "https://lv1room.com/",
+        "sourceType": "公式作品紹介"
+      }
     },
     {
       "title": "ULTRAMAN ver.早田進次郎",
@@ -213,7 +219,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435634",
       "author": "[原作]松智洋,[漫画]江戸屋ぽち,[キャラクター原案]矢吹健太朗",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "エチカの時間",
@@ -240,7 +248,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436729",
       "author": "[著]なつみ理奈",
       "publisher": "双葉社　∥　フタバシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "healing",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "パーフェクトスキャンダル",
@@ -466,7 +476,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C437173",
       "author": "[漫画]阪口ナオミ,[原作]深志美由紀",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "復讐の毒鼓",
@@ -565,7 +577,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435947",
       "author": "[著]さいとう・たかを, さいとう・プロ",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "無敵の番犬に噛みつかれまして",
@@ -596,7 +610,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435470",
       "author": "[著]星野正美",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "紛争でしたら八田まで",
@@ -731,7 +747,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436218",
       "author": "[著]なかじ有紀",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "あにまる荘202",
@@ -754,7 +772,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435905",
       "author": "[著]宮川匡代",
       "publisher": "集英社クリエイティブ　∥　シュウエイシャクリエイティブ,[発売]集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "あの月に向かって打て!",
@@ -1246,7 +1266,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438607",
       "author": "[著]TONO",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "healing",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "エデンの魔女たち",
@@ -1514,7 +1536,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435358",
       "author": "[著]タカノンノ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "スコップ無双 : 「スコップ波動砲!」ドゴォォ",
@@ -1653,7 +1677,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436153",
       "author": "[著]魚喃キリコ",
       "publisher": "東京ニュース通信社　∥　トウキョウニュースツウシンシャ,[発売]講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ハレとモノノケ",
@@ -1757,7 +1783,8 @@
       "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
       "editorialTags": [
         "performing-arts",
-        "arts-music"
+        "arts-music",
+        "reincarnation"
       ],
       "editorialIntroduction": {
         "summary": "現代に転生した諸葛孔明が、歌手を目指す英子を支える物語。",
@@ -1772,7 +1799,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C437375",
       "author": "[原作]堂島高博,[漫画]浅井結衣",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "healing",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "cat"
+      ]
     },
     {
       "title": "ヒーローカンパニー",
@@ -1895,7 +1927,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438672",
       "author": "[著]鈴木マサカズ",
       "publisher": "日本文芸社　∥　ニホン ブンゲイシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ミスターズ~私の町のおじさんたち~",
@@ -1935,7 +1969,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C437736",
       "author": "[原作]高橋悠也,[作画]TALI",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "horror",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ラブライブ!School idol diary Special Edition",
@@ -2240,7 +2276,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435911",
       "author": "[原作]手塚治虫,[漫画]中谷チカ",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "performing-arts"
+      ]
     },
     {
       "title": "劇場版ONE PIECE STAMPEDE : アニメコミックス",
@@ -2368,7 +2409,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435600",
       "author": "[著]あらをか青い",
       "publisher": "一迅社　∥　イチジンシャ,[発売]講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "夢の直路を恋惑ふ",
@@ -2541,7 +2584,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435005",
       "author": "[著]蒼井たまご",
       "publisher": "新潮社　∥　シンチョウシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "往生際の意味を知れ!",
@@ -2650,7 +2695,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438255",
       "author": "[著]井上とさず",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "教えてFGO! : 偉人と神話のぐらんどおーだー",
@@ -2706,7 +2753,13 @@
       "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
       "editorialTags": [
         "royalty"
-      ]
+      ],
+      "editorialIntroduction": {
+        "summary": "孤児のニナが王女の身代わりとなり、国と自分の運命に向き合う。",
+        "recommendation": "宮廷ファンタジーと恋愛を楽しみたい人に。",
+        "sourceUrl": "https://www.bs-asahi.co.jp/hoshi-nina-anime/",
+        "sourceType": "公式作品紹介"
+      }
     },
     {
       "title": "春駒~吉原花魁残酷日記~",
@@ -2777,7 +2830,13 @@
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
       "firstPublicationYear": 2020,
       "editorialGenre": "comedy",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialIntroduction": {
+        "summary": "少年と突然現れたメイドが日々の生活を通して距離を縮めていく。",
+        "recommendation": "ほのぼのした掛け合いのコメディが好きな人に。",
+        "sourceUrl": "https://magazine.jp.square-enix.com/top/anime/detail/saikin/",
+        "sourceType": "公式作品紹介"
+      }
     },
     {
       "title": "木更津くんの××が見たい",
@@ -3041,7 +3100,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435058",
       "author": "[著]尾羊英",
       "publisher": "一迅社　∥　イチジンシャ,[発売]講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "無双航路 : 転生して宇宙戦艦のAIになりました",
@@ -3221,7 +3282,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436205",
       "author": "[著]熊乃すず",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "神無き世界のカミサマ活動",
@@ -3244,7 +3307,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435588",
       "author": "[著]さくまれん",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "私この度、王国騎士団独身寮の家政婦をすることになりました",
@@ -3273,7 +3338,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436502",
       "author": "[著]出口景",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "第九身体",
@@ -3387,7 +3454,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435525",
       "author": "[著]船木涼介",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "角栄に花束を",
@@ -3421,7 +3490,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C437956",
       "author": "[著]MAE",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "買厄懸場帖九頭竜 : 石ノ森章太郎時代劇名作選",
@@ -3503,7 +3574,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435883",
       "author": "[著]清水ヤスヲミ",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2020
+      "firstPublicationYear": 2020,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "達人伝 : 9万里を風に乗り",
@@ -3626,7 +3699,17 @@
       "publisher": "講談社　∥　コウダンシャ",
       "firstPublicationYear": 2020,
       "editorialGenre": "fantasy",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialTags": [
+        "witch",
+        "magic-school"
+      ],
+      "editorialIntroduction": {
+        "summary": "魔法学校の生徒たちが課外実習へ向かい、世界の魔法をめぐる問題に出会う。",
+        "recommendation": "魔法の世界を旅するファンタジーが好きな人に。",
+        "sourceUrl": "https://www.tbs.co.jp/tbs-ch/item/a0412/",
+        "sourceType": "同原作アニメ公式紹介"
+      }
     },
     {
       "title": "魔法学校の呪術師",
@@ -4001,7 +4084,11 @@
       "publisher": "小学館　∥　ショウガクカン",
       "firstPublicationYear": 2019,
       "editorialGenre": "comedy",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialTags": [
+        "school-romance",
+        "supernatural"
+      ]
     },
     {
       "title": "可愛そうにね、元気くん",
@@ -4066,7 +4153,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435194",
       "author": "[著]細川雅巳",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "historical",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "Dr.クインチ",
@@ -4254,7 +4343,13 @@
       "publisher": "オーバーラップ　∥　オーバーラップ",
       "firstPublicationYear": 2019,
       "editorialGenre": "isekai-more",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialIntroduction": {
+        "summary": "異世界に召喚された少年が、特殊なスキルを使って生き抜こうとする。",
+        "recommendation": "単独行動や異世界攻略ものが好きな人に。",
+        "sourceUrl": "https://bocchi-kouryaku.com/",
+        "sourceType": "同原作アニメ公式紹介"
+      }
     },
     {
       "title": "ふつうな僕らの",
@@ -4296,7 +4391,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434042",
       "author": "[著]福井セイ",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ようかい居酒屋のんべれケ。",
@@ -4335,7 +4432,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434847",
       "author": "[著]奥津武",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "アイターン",
@@ -4402,7 +4501,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434148",
       "author": "[作]スコット・スナイダー [ほか],[画]ホルヘ・ヒメネス [ほか],[訳]高木亮",
       "publisher": "小学館集英社プロダクション　∥　ショウガクカンシュウエイシャプロダクション",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "スライム転生。 : 大賢者が養女エルフに抱きしめられてます",
@@ -4553,7 +4654,13 @@
       "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
       "editorialTags": [
         "reincarnation"
-      ]
+      ],
+      "editorialIntroduction": {
+        "summary": "乙女ゲームの世界に転生した少年が、ゲームの知識を頼りに理不尽な社会に立ち向かう。",
+        "recommendation": "ゲーム世界への転生や逆転劇が好きな人に。",
+        "sourceUrl": "https://www.ytv.co.jp/mobseka/",
+        "sourceType": "同原作アニメ公式紹介"
+      }
     },
     {
       "title": "今夜は月が綺麗ですが、とりあえず死ね-last-",
@@ -4680,7 +4787,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436316",
       "author": "[著]中山星香",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "孤島部長",
@@ -4834,7 +4943,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433088",
       "author": "[原作]伊賀大晃,[漫画]月山可也",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "神緒ゆいは髪を結い",
@@ -4843,7 +4954,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432778",
       "author": "[著]椎橋寛",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "supernatural"
+      ]
     },
     {
       "title": "私の正しいお兄ちゃん",
@@ -4863,7 +4979,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432408",
       "author": "[著]小田世里奈",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "約束は図書館の片隅で",
@@ -4945,7 +5063,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438605",
       "author": "[著]紫堂恭子",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mecha",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "電影少女",
@@ -5021,7 +5141,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434670",
       "author": "[著]梶本あかり",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "29歳独身は異世界で自由に生きた......かった。",
@@ -5041,7 +5163,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434513",
       "author": "[著]田中宏",
       "publisher": "少年画報社　∥　ショウネン ガホウシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "DarkArtsMaster : 黶き魔法使い",
@@ -5193,7 +5317,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432195",
       "author": "[著]ぐらんで",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ある日、お姫様になってしまった件について",
@@ -5216,7 +5342,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432598",
       "author": "[原作]まつだこうた,[作画]もりちか",
       "publisher": "ノース・スターズ・ピクチャーズ　∥　ノース ・ スターズ ・ ピクチャーズ,[発売]徳間書店　∥　トクマ ショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "いなくなれ、群青",
@@ -5236,7 +5364,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433302",
       "author": "[著]きづきあきら, サトウナンキ",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "うちの師匠はしっぽがない",
@@ -5250,7 +5380,13 @@
       "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
       "editorialTags": [
         "performing-arts"
-      ]
+      ],
+      "editorialIntroduction": {
+        "summary": "化け狸の少女が落語家と出会い、芸の世界を目指す。",
+        "recommendation": "落語と師弟関係の成長物語が好きな人に。",
+        "sourceUrl": "https://www.bs-asahi.co.jp/shippona-anime/",
+        "sourceType": "公式作品紹介"
+      }
     },
     {
       "title": "おちたらおわり",
@@ -5327,7 +5463,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434694",
       "author": "[著]小田ゆうあ",
       "publisher": "集英社クリエイティブ　∥　シュウエイシャクリエイティブ,[発売]集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "adult-romance"
+      ]
     },
     {
       "title": "これだからゲーム作りはやめられない!",
@@ -5429,7 +5570,13 @@
       "publisher": "講談社　∥　コウダンシャ",
       "firstPublicationYear": 2019,
       "editorialGenre": "comedy",
-      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（書誌の公式ジャンルではありません）",
+      "editorialIntroduction": {
+        "summary": "煩悩を断つため寺に入った青年が、予想外の共同生活を始める。",
+        "recommendation": "共同生活のドタバタラブコメが好きな人に。",
+        "sourceUrl": "https://www.kodansha.co.jp/titles/1000032549",
+        "sourceType": "公式作品紹介"
+      }
     },
     {
       "title": "どうしようもない僕とキスしよう",
@@ -5471,7 +5618,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432507",
       "author": "[著]安堂ミキオ",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "はめつのおうこく",
@@ -5606,7 +5755,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434003",
       "author": "[著]糸なつみ",
       "publisher": "双葉社　∥　フタバシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "まんがDE絶唱しんふぉぎあ",
@@ -5615,7 +5766,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438619",
       "author": "[原作]上松範康, 金子彰史",
       "publisher": "ブシロードメディア　∥　ブシロードメディア,[発売]KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "やせっぽちとふとっちょ",
@@ -5704,7 +5857,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438588",
       "author": "[著]奥嶋ひろまさ",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "アルマ",
@@ -5715,7 +5870,10 @@
       "publisher": "集英社　∥　シュウエイシャ",
       "firstPublicationYear": 2019,
       "editorialGenre": "sf",
-      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "robots"
+      ]
     },
     {
       "title": "アンゴルモア",
@@ -5800,7 +5958,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433068",
       "author": "[著]西木田景志",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "キセキのローレライ",
@@ -5809,7 +5969,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433299",
       "author": "[著]能登山けいこ",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "キッズファイヤー・ドットコム",
@@ -5947,7 +6109,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434636",
       "author": "[著]岩井トーキ",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "シカバナ : はな、したい、こと",
@@ -5976,7 +6140,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434149",
       "author": "[著]ぷりぷりろーず",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "スケッチー",
@@ -6026,7 +6192,13 @@
         "slow-fantasy",
         "medical-fantasy",
         "isekai-business"
-      ]
+      ],
+      "editorialIntroduction": {
+        "summary": "異世界で薬を作る主人公が、店を通じて住民の困りごとを解決する。",
+        "recommendation": "異世界での商売や穏やかな日常を読みたい人に。",
+        "sourceUrl": "https://www.cheat-kusushi.jp/",
+        "sourceType": "同原作アニメ公式紹介"
+      }
     },
     {
       "title": "チート魔術で運命をねじ伏せる",
@@ -6148,7 +6320,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438512",
       "author": "[原作]矢樹純,[漫画]青木優,[医療監修]茨木保",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "バケモノ達は夜明けを乞う",
@@ -6180,7 +6354,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433178",
       "author": "[著]伊賀智輝",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mecha",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "robots"
+      ]
     },
     {
       "title": "ヒナちゃんチェンジ",
@@ -6191,7 +6370,10 @@
       "publisher": "集英社　∥　シュウエイシャ",
       "firstPublicationYear": 2019,
       "editorialGenre": "romance",
-      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "school-romance"
+      ]
     },
     {
       "title": "ヒプノシスマイク",
@@ -6265,7 +6447,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434458",
       "author": "[著]晴海ひつじ",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ミセス・マーメイド",
@@ -6283,7 +6467,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433414",
       "author": "[著]落合更起",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ミンゴ",
@@ -6347,7 +6533,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434316",
       "author": "[著]赤瓦もどむ",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "リネンの春",
@@ -6365,7 +6553,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432411",
       "author": "[著]柴田康平",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ワンナイト・モーニング",
@@ -6388,7 +6578,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433873",
       "author": "[原作]SNK,[漫画]横尾公敏",
       "publisher": "ヒーローズ　∥　ヒーローズ,[発売]小学館クリエイティブ　∥　ショウガクカンクリエイティブ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ヲタ⇄ドル : 推しが私で私が推しで",
@@ -6397,7 +6589,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433796",
       "author": "[著]ぢゅん子",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ヴァンピアーズ",
@@ -6495,7 +6689,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434026",
       "author": "[漫画]春夏冬アタル,[原作]太田顕喜",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "俺はまだ、本気を出していない",
@@ -6530,7 +6726,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438602",
       "author": "[著]藤緒あい",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "先生は恋を教えられない",
@@ -6743,7 +6941,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438531",
       "author": "[原作]菅原敬太,[作画]井上菜摘",
       "publisher": "双葉社　∥　フタバシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "契れないひと",
@@ -6752,7 +6952,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438517",
       "author": "[著]たかたけし",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "女が苦手なヤンキーと少女の話",
@@ -6772,7 +6974,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432502",
       "author": "[著]タイジロウ",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "姉上。スカートをまくって股を開いて見せてくれませんか?",
@@ -6816,7 +7020,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433186",
       "author": "[著]きら",
       "publisher": "集英社クリエイティブ　∥　シュウエイシャクリエイティブ,[発売]集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "少年、ちょっとサボってこ?",
@@ -6858,7 +7064,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433245",
       "author": "[著]石沢うみ",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "彼女が公爵邸に行った理由",
@@ -6892,7 +7100,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434045",
       "author": "[著]末広光",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "彼女ガチャ",
@@ -6901,7 +7111,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438459",
       "author": "[著]吉宗, 芳文社",
       "publisher": "芳文社　∥　ホウブンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "思春期ちゃんのしつけかた",
@@ -6974,7 +7186,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432666",
       "author": "[著]東385",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "推しが我が家にやってきた!",
@@ -7105,7 +7319,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433233",
       "author": "[著]高畑弓",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "死神様に最期のお願いをre",
@@ -7217,7 +7433,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433307",
       "author": "[著]きづきあきら, サトウナンキ",
       "publisher": "双葉社　∥　フタバシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "無法島",
@@ -7259,7 +7477,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434555",
       "author": "[著]室井まさね",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "horror",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "猿ロックREBOOT",
@@ -7286,7 +7506,10 @@
         "summary": "耳が聞こえず力も弱い王子ボッジが、仲間と成長していく冒険譚。",
         "recommendation": "主人公の成長と心温まる冒険を楽しみたい人に。",
         "sourceUrl": "https://osama-ranking.com/"
-      }
+      },
+      "editorialTags": [
+        "royalty"
+      ]
     },
     {
       "title": "理想の娘なら世界最強でも可愛がってくれますか?",
@@ -7295,7 +7518,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438522",
       "author": "[原作]三河ごーすと,[漫画]マッハダイ,[キャラクター原案]茨乃",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "生徒諸君!Kids",
@@ -7371,7 +7596,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433654",
       "author": "[著]小島美帆子",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "秘密はキスで暴かれる",
@@ -7409,7 +7636,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433778",
       "author": "[著]日向きょう",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "聖女の揺籃、毒女の柩",
@@ -7418,7 +7647,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432256",
       "author": "[著]夏海ケイ",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "腸よ鼻よ",
@@ -7452,7 +7683,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433774",
       "author": "[著]胡原おみ",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "蜜薔薇の結婚",
@@ -7495,7 +7728,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433046",
       "author": "[著]三ケ嶋犬太朗",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "転生したらスライムだった件異聞 : 魔国暮らしのトリニティ",
@@ -7563,7 +7798,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433085",
       "author": "[著]田中メカ",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "銀行渉外担当竹中治夫",
@@ -7835,7 +8072,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432762",
       "author": "[原作]城アラキ,[漫画]川口幸範",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "work-life"
+      ]
     },
     {
       "title": "Hop Step Sing! : VRアイドルストーリー",
@@ -7844,7 +8086,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438513",
       "author": "[原作]講談社,[ストーリー]小玉励,[漫画]明日部結衣",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "music",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "Hush Hush : ある日のリスとコヨーテ",
@@ -7954,7 +8198,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433261",
       "author": "[著]木下由一",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "いぐのべる",
@@ -8062,7 +8308,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433111",
       "author": "[著]梅サト",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "お子様王子はとめられない!",
@@ -8091,7 +8339,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432194",
       "author": "[著]楠木薫",
       "publisher": "白泉社　∥　ハクセンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "きたない君がいちばんかわいい",
@@ -8122,7 +8372,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433899",
       "author": "[著]あさみ青子",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "きみと青い春のはじまり",
@@ -8165,7 +8417,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433064",
       "author": "[著]鷹来タラ",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "こんな私が恋なんて",
@@ -8214,7 +8468,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C419913",
       "author": "[著]鬨乃美弦,[監修]イヴルルド遙華",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "food",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "food-shop"
+      ]
     },
     {
       "title": "じゃあ、君の代わりに殺そうか?",
@@ -8234,7 +8493,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C420002",
       "author": "[著]藤のよう",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "そらと箒とトマトソース",
@@ -8243,7 +8504,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C421060",
       "author": "[著]目黒三吉",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ちびっこ賢者、Lv.1から異世界でがんばります!",
@@ -8351,7 +8614,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432932",
       "author": "[著]安原いちる",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ひざまずきなよ、女王様",
@@ -8417,7 +8682,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438529",
       "author": "[原作]草下シンヤ,[漫画]姫野ユウマ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "まんが道 立志編",
@@ -8479,7 +8746,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435223",
       "author": "[著]森栗丸",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "healing",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ゆめぐりゆりめぐり",
@@ -8488,7 +8757,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433722",
       "author": "[著]はづき",
       "publisher": "一迅社　∥　イチジンシャ,[発売]講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ゆりでなる♡えすぽわーる",
@@ -8617,7 +8888,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435259",
       "author": "[著]びっけ",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "エクスプローラーズ6",
@@ -8764,7 +9037,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434039",
       "author": "[著]くろたま",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ギャラ",
@@ -8796,7 +9071,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438511",
       "author": "[原作]朝霧カフカ,[漫画]坂野杏梨",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "クロウ・レコード",
@@ -8805,7 +9082,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434309",
       "author": "[漫画]La-na,[原作・脚本]海道左近,[キャラクター原案]タイキ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "クロノマギア∞の歯車",
@@ -8845,7 +9124,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434912",
       "author": "[著]みなりふうりん",
       "publisher": "芳文社　∥　ホウブンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "healing",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "コードギアス反逆のルルーシュRe;",
@@ -8908,7 +9189,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433139",
       "author": "[著]ナックルカーブ",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "サラダボウル",
@@ -8937,7 +9220,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434802",
       "author": "[著]日下直子",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "family"
+      ]
     },
     {
       "title": "シジュウカラ",
@@ -8968,7 +9256,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438636",
       "author": "[脚本]山本カズヨシ,[漫画]成家慎一郎,[原作]オルトプラス, SCBIZ",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "sf",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ジェイソン先生とおいしい食卓",
@@ -9010,7 +9300,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432898",
       "author": "[著]Naked Ape",
       "publisher": "ノース・スターズ・ピクチャーズ　∥　ノース ・ スターズ ・ ピクチャーズ,[発売]竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "mystery",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "セーブデータで恋をしてみた",
@@ -9019,7 +9311,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C436322",
       "author": "[著]理央",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ソウルリヴァイヴァーsouth",
@@ -9093,7 +9387,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435149",
       "author": "[著]文倉咲",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "チンギスハーン : アンコール出版",
@@ -9313,7 +9609,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432756",
       "author": "[著]中嶋ゆか",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "バスカヴィル家の政略結婚",
@@ -9394,7 +9692,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434607",
       "author": "[著]岡村アユム",
       "publisher": "マッグガーデン　∥　マッグ ガーデン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "フィアンセは社長",
@@ -9403,7 +9703,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432210",
       "author": "[著]小田切渚",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "フェイス : 背徳の囁き",
@@ -9435,7 +9737,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434678",
       "author": "[原作]赤松中学,[漫画]大西実生子",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "フランケン・ふらんFrantic",
@@ -9562,7 +9866,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434597",
       "author": "[著]藤也卓巳",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "sf",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ベスティア",
@@ -9571,7 +9877,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438580",
       "author": "[原作]三田誠,[構成]みやこかしわ,[作画]有坂あこ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ベリアル様は四天王の中でも××",
@@ -9589,7 +9897,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C417498",
       "author": "[著]江戸川治",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ホテルヘルヘイム",
@@ -9598,7 +9908,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C435206",
       "author": "[著]西修",
       "publisher": "秋田書店　∥　アキタショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ホーキーベカコン",
@@ -9682,7 +9994,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438589",
       "author": "[著]エンゾウ",
       "publisher": "徳間書店　∥　トクマ ショテン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "マジメ教師と幼女",
@@ -9742,7 +10056,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C438535",
       "author": "[原作]羊太郎,[漫画]ユズリハ,[キャラクター原案]はいむらきよたか,[ネーム構成]梅木泰祐",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ラッキーな瞬間",
@@ -9817,7 +10133,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432625",
       "author": "[著]極楽院櫻子",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "battle",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "ロビン",
@@ -9913,7 +10231,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C421806",
       "author": "[著]萬屋不死身之介",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "下から、甘噛み。",
@@ -9946,7 +10266,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434009",
       "author": "[著]五箇野人",
       "publisher": "小学館　∥　ショウガクカン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "九月の恋と出会うまで",
@@ -10013,7 +10335,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432801",
       "author": "[漫画]庭春樹,[原作]望月麻衣",
       "publisher": "マッグガーデン　∥　マッグ ガーデン",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "京都サスペンス名探偵キャサリンの事件簿&ミステリーベストコミック",
@@ -10064,7 +10388,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433991",
       "author": "[著]高田靖彦",
       "publisher": "幻冬舎コミックス　∥　ゲントウシャ コミックス,[発売]幻冬舎　∥　ゲントウシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "今宵、怪人とティータイムを",
@@ -10104,7 +10430,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433524",
       "author": "[著]器械",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "佐原先生と土岐くん",
@@ -10183,7 +10511,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434019",
       "author": "[著]霜月かいり",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "music",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "元・世界1位のサブキャラ育成日記 : 廃プレイヤー、異世界を攻略中!",
@@ -10227,7 +10557,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433817",
       "author": "[著]綾瀬れつ",
       "publisher": "スクウェア・エニックス　∥　スクウェア ・ エニックス",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "再臨勇者の復讐譚",
@@ -10320,7 +10652,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433119",
       "author": "[著]FLOWERCHILD",
       "publisher": "一迅社　∥　イチジンシャ,[発売]講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "勇者か魔王か選ばせて",
@@ -10415,7 +10749,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434744",
       "author": "[漫画]志藤ミネ,[原案]れるりり,[原作]藤並みなと",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "school",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "古事記",
@@ -10586,7 +10922,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C432629",
       "author": "[著]あづま笙子",
       "publisher": "竹書房　∥　タケ ショボウ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "夜明け前に死ぬ",
@@ -10662,7 +11000,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433800",
       "author": "[著]松阪",
       "publisher": "芳文社　∥　ホウブンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "historical",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "大安仏滅",
@@ -10753,7 +11093,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434706",
       "author": "[著]小藤まつ",
       "publisher": "集英社　∥　シュウエイシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "romance",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "妖怪の子預かります",
@@ -10821,7 +11163,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C433372",
       "author": "[漫画]ビーノ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "comedy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "宝石省の新人",
@@ -10830,7 +11174,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434711",
       "author": "[著]まりむぅ",
       "publisher": "KADOKAWA　∥　カドカワ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "実録保育士でこ先生",
@@ -10853,7 +11199,9 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434566",
       "author": "[著]浜弓場双",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "drama",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）"
     },
     {
       "title": "小林さんちのメイドラゴン ルコアは僕の××です。",
@@ -10933,7 +11281,12 @@
       "sourceUrl": "https://mediaarts-db.artmuseums.go.jp/id/C434218",
       "author": "[著]本田真吾",
       "publisher": "講談社　∥　コウダンシャ",
-      "firstPublicationYear": 2019
+      "firstPublicationYear": 2019,
+      "editorialGenre": "fantasy",
+      "classificationSource": "ヨミピク編集分類（公式ジャンルではありません）",
+      "editorialTags": [
+        "swords"
+      ]
     },
     {
       "title": "幕末イグニッション",

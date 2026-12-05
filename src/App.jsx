@@ -282,6 +282,15 @@ function curatedSeriesInfo(type, title) {
 
 // Confirmed official links; absent entries mean unconfirmed, not "not adapted".
 const verifiedAdaptations = {
+  "Lv 1魔王とワンルーム勇者": {"anime":"https://lv1room.com/"},
+  "ひとりぼっちの異世界攻略": {"anime":"https://bocchi-kouryaku.com/","relatedOriginal":true},
+  "魔法使い黎明期": {"anime":"https://www.tbs.co.jp/tbs-ch/item/a0412/","relatedOriginal":true},
+  "乙女ゲー世界はモブに厳しい世界です": {"anime":"https://www.ytv.co.jp/mobseka/","relatedOriginal":true},
+  "てんぷる": {"anime":"https://www.kodansha.co.jp/titles/1000032549"},
+  "星降る王国のニナ": {"anime":"https://www.bs-asahi.co.jp/hoshi-nina-anime/"},
+  "最近雇ったメイドが怪しい": {"anime":"https://magazine.jp.square-enix.com/top/anime/detail/saikin/"},
+  "うちの師匠はしっぽがない": {"anime":"https://www.bs-asahi.co.jp/shippona-anime/"},
+  "チート薬師のスローライフ : 異世界に作ろうドラッグストア": {"anime":"https://www.cheat-kusushi.jp/","relatedOriginal":true},
   "九龍ジェネリックロマンス": {"anime":"https://www.kowloongr.jp/anime/","live":"https://www.kowloongr.jp/movie/"},
   "パリピ孔明": {"anime":"https://paripikoumei-anime.com/tv/"},
   "外科医エリーゼ": {"anime":"https://surgeon-elise.com/"},
@@ -335,7 +344,7 @@ function catalogDetail(type, title) {
   const curated = curatedSeriesInfo(type, title)
   const catalog = type === 'manga' ? mangaCatalog.find(work => seriesKey(type, work.title) === seriesKey(type, title)) : null
   if (!curated && !catalog) return null
-  return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || madbByTitle.get(catalog?.title)?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'unavailable'}
+  return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || madbByTitle.get(catalog?.title)?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'pending'}
 }
 
 function rankingHref(type) {
@@ -961,6 +970,7 @@ export default function App() {
     }[diagnosisAnswers.mood]
 
     return catalogueWorks
+      .filter(work=>work.slug!==archiveSlug)
       .map((work, index) => {
         const count = work.volumeCount || 0
         let score = 0
@@ -1003,9 +1013,9 @@ export default function App() {
     if (!term) return []
 
     const pool = [
+      ...catalogueWorks,
       ...popularSeries,
       ...completedMangaPicks.map((work) => ({ type: 'manga', title: work.title, author: work.author })),
-      ...catalogueWorks,
     ]
     const seen = new Set()
     return pool.filter(work => work.type === type).flatMap(work => {
@@ -1015,7 +1025,7 @@ export default function App() {
       const title = normalizeSearchText(work.title)
       const author = normalizeSearchText(work.author)
       const publisher = normalizeSearchText(work.bibliography?.publisher || '')
-      const aliases = searchAliases.filter(([kind,, target]) => kind === work.type && target === work.title).map(([, alias]) => normalizeSearchText(alias))
+      const aliases = [...searchAliases.filter(([kind,, target]) => kind === work.type && target === work.title).map(([, alias]) => normalizeSearchText(alias)),normalizeSearchText(work.bibliography?.sourceTitle || '')].filter(Boolean)
       let score = title === term || aliases.includes(term) ? 100 : title.startsWith(term) ? 80 : title.includes(term) ? 60 : author.includes(term) ? 50 : publisher.includes(term) ? 45 : aliases.some(alias => alias.startsWith(term)) ? 40 : 0
       if (!score && term.length >= 3 && Math.abs(title.length - term.length) <= 2) {
         const distance = editDistance(term, title)
@@ -1467,9 +1477,10 @@ export default function App() {
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         const hit = data?.items?.find(item => seriesKey('manga',item.title) === detailSeriesKey)
-        if (!hit?.sourceId || controller.signal.aborted) return
+        if (controller.signal.aborted) return
+        if (!hit?.sourceId) {setDetailWork(prev=>prev && seriesKey(prev.type,prev.title)===detailSeriesKey?{...prev,metadataStatus:'unavailable'}:prev);return}
         setDetailWork(prev => prev && seriesKey(prev.type,prev.title) === detailSeriesKey ? {...prev,...hit,title:prev.title,seriesTitle:prev.title,author:detailCatalogInfo.author || hit.author || prev.author,genre:detailCatalogInfo.category || hit.genre} : prev)
-      }).catch(() => {})
+      }).catch(() => {if(!controller.signal.aborted)setDetailWork(prev=>prev&&seriesKey(prev.type,prev.title)===detailSeriesKey?{...prev,metadataStatus:'unavailable'}:prev)})
     return () => controller.abort()
   }, [detailSeriesKey, detailWork?.sourceId, detailCatalogInfo, detailWork?.metadataStatus])
 
@@ -2252,7 +2263,7 @@ export default function App() {
     setLiveLoading(true)
     setLiveError('')
 
-    const localMatches = targetType === 'manga' && !landing ? catalogueWorks.filter(work => {const termKey=normalizeSearchText(resolvedTerm);return termKey && [work.title,work.author,work.bibliography?.publisher,work.bibliography?.sourceTitle].some(v=>normalizeSearchText(v).includes(termKey))}).slice(0,30).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
+    const localMatches = targetType === 'manga' && !landing ? catalogueWorks.filter(work => {const termKey=normalizeSearchText(term);return termKey && [work.title,work.author,work.bibliography?.publisher,work.bibliography?.sourceTitle].some(v=>normalizeSearchText(v).includes(termKey))}).slice(0,30).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
     try {
       const exactCatalogMatch = targetType === 'manga' && mangaCatalog.some((work) => normalizeSearchText(work.title) === normalizeSearchText(resolvedTerm))
       const cached = readSearchCache(targetType, resolvedTerm)
@@ -3835,7 +3846,7 @@ export default function App() {
                   <a className="detail-info-link" href={`https://books.rakuten.co.jp/search?sitem=${encodeURIComponent(detailWork.title)}`} target="_blank" rel="noopener noreferrer" onClick={()=>trackEvent("yomipic_bookshop_click",{shop:"rakuten",item_name:detailWork.title})}>楽天ブックスで探す</a>
                   <a className="detail-info-link" href={`https://www.amazon.co.jp/s?k=${encodeURIComponent(detailWork.title)}&i=stripbooks`} target="_blank" rel="noopener noreferrer" onClick={()=>trackEvent("yomipic_bookshop_click",{shop:"amazon",item_name:detailWork.title})}>Amazonで探す</a>
                   {officialSampleLinks[detailWork.title] && <a className="detail-info-link" href={officialSampleLinks[detailWork.title]} target="_blank" rel="noopener noreferrer">出版社の試し読み・既刊一覧</a>}
-                  {verifiedAdaptations[detailWork.title]?.anime && <a className="detail-info-link" href={verifiedAdaptations[detailWork.title].anime} target="_blank" rel="noopener noreferrer">アニメ化の公式情報</a>}
+                  {verifiedAdaptations[detailWork.title]?.anime && <a className="detail-info-link" href={verifiedAdaptations[detailWork.title].anime} target="_blank" rel="noopener noreferrer">{verifiedAdaptations[detailWork.title].relatedOriginal?'同原作のアニメ公式情報':'アニメ化の公式情報'}</a>}
                   {verifiedAdaptations[detailWork.title]?.live && <a className="detail-info-link" href={verifiedAdaptations[detailWork.title].live} target="_blank" rel="noopener noreferrer">実写化の公式情報</a>}
                   <a className="detail-info-link" href={`https://bookwalker.jp/search/?word=${encodeURIComponent(detailWork.title)}`} target="_blank" rel="noopener noreferrer">BOOK☆WALKERで探す</a>
                   <small>価格・試し読みの有無は各書店でご確認ください。</small>
@@ -3864,7 +3875,7 @@ export default function App() {
                     {detailWork.description && <><h3>取得した書籍版の紹介</h3><p className="detail-guide-copy">{String(detailWork.description).replace(/<[^>]+>/g,'').slice(0,420)}</p></>}
                     {detailCompletedInfo.volumeNote && <p className="detail-volume-note">※ {detailCompletedInfo.volumeNote}</p>}
                     <div className="detail-guide-links">
-                      <a href="/guide/manga/completed">完結漫画100選を見る</a>
+                      <a href="/guide/manga/completed">完結漫画一覧を見る</a>
                       {completedIntentGuides.filter((guide) => guide.titles?.includes(detailCompletedInfo.title)).slice(0, 4).map((guide) => (
                         <a key={guide.slug} href={guideHref(guide)}>{guide.emoji} {guide.label}</a>
                       ))}
@@ -3885,7 +3896,7 @@ export default function App() {
                 <span>完結状況：{detailCompletedInfo ? '完結（本編）' : '未確認'}</span>
               </div>
               {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
-              {detailCatalogInfo?.bibliography?.editorialIntroduction && <div className="detail-guide-copy"><p>おすすめ理由：{detailCatalogInfo.bibliography.editorialIntroduction.recommendation}</p><a href={detailCatalogInfo.bibliography.editorialIntroduction.sourceUrl} target="_blank" rel="noopener noreferrer">紹介の参照元（公式）</a></div>}
+              {detailCatalogInfo?.bibliography?.editorialIntroduction && <div className="detail-guide-copy"><p>おすすめ理由：{detailCatalogInfo.bibliography.editorialIntroduction.recommendation}</p><a href={detailCatalogInfo.bibliography.editorialIntroduction.sourceUrl} target="_blank" rel="noopener noreferrer">{detailCatalogInfo.bibliography.editorialIntroduction.sourceType || '紹介の参照元（公式）'}</a></div>}
               {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && !detailCatalogInfo.bibliography && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
               {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンルはヨミピク独自の編集分類です。未確認の巻数・完結状況は推定しません。</p>{detailCompletedInfo?.sourceUrl&&<p><a href={detailCompletedInfo.sourceUrl} target="_blank" rel="noopener noreferrer">出版社の完結・巻数情報を確認</a></p>}</div>}
               {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}

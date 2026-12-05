@@ -988,6 +988,106 @@ export const completedMangaPicks = [
     "volumeNote": "通常コミックス版・公式刊行情報",
     "sourceUrl": "https://shonenjumpplus.com/episode/13933686331608976314",
     "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "魔女の守人",
+    "author": "坂野旭",
+    "category": "ファンタジー",
+    "volumes": "全3巻",
+    "note": "魔女と騎士が過酷な掟に抗う物語。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882465882325315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "恋獄の都市",
+    "author": "俵京平",
+    "category": "サスペンス",
+    "volumes": "全5巻",
+    "note": "恋愛と異常な都市をめぐる謎が絡み合うサスペンス。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882491882136315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "女戦士ってモテないんです!",
+    "author": "タイジロウ",
+    "category": "ファンタジー・ラブコメ",
+    "volumes": "全3巻",
+    "note": "勇者に恋する女戦士の空回りを描くコメディ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.kodansha.co.jp/comic/products/0000342360",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "はたらく細胞BABY",
+    "author": "福田泰宏・清水茜",
+    "category": "医療・コメディ",
+    "volumes": "全4巻",
+    "note": "赤ちゃんの体内で働く細胞たちを描くスピンオフ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://morning.kodansha.co.jp/c/hatarakusaiboubaby/",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "はたらく血小板ちゃん",
+    "author": "ヤス・柿原優子・清水茜",
+    "category": "医療・日常",
+    "volumes": "全4巻",
+    "note": "血小板たちの働きぶりを日常コメディとして楽しめる。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.kodansha.co.jp/titles/1000035556",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "サムライ8八丸伝",
+    "author": "岸本斉史・大久保彰",
+    "category": "SF・バトル",
+    "volumes": "全5巻",
+    "note": "宇宙を舞台にした侍の冒険と成長。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882281882022315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "ポンコツちゃん検証中",
+    "author": "福地翼",
+    "category": "学園・恋愛",
+    "volumes": "全10巻",
+    "note": "特殊な能力を検証する二人の学園ラブコメ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098506880000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "トーキョー忍スクワッド",
+    "author": "田中勇輝・松浦健人",
+    "category": "バトル",
+    "volumes": "全3巻",
+    "note": "近未来を舞台に忍者が活躍するアクション。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.s-manga.net/items/contents.html?jdcn=08882201882101315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "恋に無駄口",
+    "author": "福山リョウコ",
+    "category": "学園・恋愛",
+    "volumes": "全12巻",
+    "note": "高校生の男子四人を中心にした青春コメディ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.hakusensha.co.jp/comicslist/68213/",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "ヒナちゃんチェンジ",
+    "author": "梶川岳",
+    "category": "青春・恋愛",
+    "volumes": "全3巻",
+    "note": "身体の入れ替わりと恋心を描く青春ドラマ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882372882097315501",
+    "verifiedOn": "2026-12-05"
   }
 ]
 
