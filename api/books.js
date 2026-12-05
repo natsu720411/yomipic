@@ -55,11 +55,13 @@ function imageCandidates(info) {
   if (raw) {
     try {
       const url = new URL(raw.replace(/^http:/, 'https:'))
-      if (url.hostname.includes('books.google')) {
+      if (/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname)) {
         url.searchParams.set('zoom', '2')
         url.searchParams.delete('edge')
       }
       values.push(url.toString())
+      const original = raw.replace(/^http:/, 'https:')
+      if (original.startsWith('https://')) values.push(original)
     } catch {
       values.push(raw.replace(/^http:/, 'https:'))
     }
@@ -69,7 +71,7 @@ function imageCandidates(info) {
   const isbn = identifiers.find((row) => row.type === 'ISBN_13')?.identifier
     || identifiers.find((row) => row.type === 'ISBN_10')?.identifier
 
-  if (isbn) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`)
+  if (isbn && /^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`)
 
   return [...new Set(values.filter(Boolean))]
 }
