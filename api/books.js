@@ -137,6 +137,29 @@ function isFirstVolume(info) {
   const t=String(info.title||'').normalize('NFKC')
   return /(?:第\s*1\s*巻|1\s*巻|\(\s*1\s*\)|\s1)\s*$/u.test(t)
 }
+function validJapaneseISBN(value){
+  const s=String(value||'').replace(/-/g,'')
+  if(!/^97[89]4\d{9}$/.test(s))return ''
+  const sum=[...s].reduce((n,c,i)=>n+Number(c)*(i%2?3:1),0)
+  return sum%10===0?s:''
+}
+// openBD data is used only for introducing books. Honor current metadata,
+// short-lived caching and removal by reading the API, not a copied archive.
+async function openBDCover(isbn){
+  const checked=validJapaneseISBN(isbn)
+  if(!checked)return null
+  try{
+    const response=await fetch('https://api.openbd.jp/v1/get?isbn='+checked,{signal:AbortSignal.timeout(2200)})
+    if(!response.ok)return null
+    const data=await response.json()
+    const entry=Array.isArray(data)?data[0]:null
+    const summary=entry?.summary
+    if(validJapaneseISBN(summary?.isbn)!==checked||!summary?.cover||!summary?.title)return null
+    const u=new URL(summary.cover)
+    if(u.protocol!=='https:'||u.hostname!=='cover.openbd.jp'||u.username||u.password)return null
+    return {image:u.href,isbn:checked,editionTitle:summary.title,source:'openBD'}
+  }catch{return null}
+}
 function allowedCoverImage(info) {
   return googleCoverVariants(info)[0]?.url || ''
 }
@@ -220,11 +243,14 @@ export default async function handler(req, res) {
         }
         if(picked.some(p=>p.first))break
       }
-      if(!successful&&!picked.length)return res.status(failureStatus).json({error:'書影情報を取得できませんでした'})
-      if(failureStatus===429&&!picked.length)return res.status(429).json({error:'書影取得の利用上限に達しました'})
+      // A verified first-volume ISBN can be used independently of Google Books.
+      if(!successful&&!picked.length&&!isbn)return res.status(failureStatus).json({error:'書影情報を取得できませんでした'})
+      if(failureStatus===429&&!picked.length&&!isbn)return res.status(429).json({error:'書影取得の利用上限に達しました'})
       picked.sort((a,b)=>Number(b.isbnMatch)-Number(a.isbnMatch)||Number(b.first)-Number(a.first)||candidateScore(b.item,exact.title,'manga')-candidateScore(a.item,exact.title,'manga'))
       const best=picked[0]
       let cover=null
+      const selectedISBN=validJapaneseISBN(isbn)||validJapaneseISBN(best?.item?.volumeInfo?.industryIdentifiers?.find(x=>x.type==='ISBN_13')?.identifier)
+      const openBDPromise=openBDCover(selectedISBN)
       if(best){
         const original=best.item.volumeInfo
         let variants=googleCoverVariants(original)
@@ -245,8 +271,14 @@ export default async function handler(req, res) {
         const primary=variants[0]
         cover={image:primary.url,imageWidth:primary.width,variants,alternates:variants.slice(1).map(v=>v.url),editionTitle:original.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(best.item.id),firstVolume:best.first}
       }
-      res.setHeader('Cache-Control',cover?'public, max-age=3600, s-maxage=21600':'public, max-age=300, s-maxage=3600')
-      return res.status(200).json({title:exact.title,cover,source:'Google Books'})
+      const openbd=await openBDPromise
+      // Known ISBN is first volume. Otherwise the ISBN belongs to the exact
+      // matched Google volume. Never guess ISBNs from unrelated search hits.
+      if(openbd && !cover)cover={image:openbd.image,imageWidth:0,variants:[],alternates:[],editionTitle:openbd.editionTitle,firstVolume:Boolean(isbn),source:'openBD'}
+      if(!cover && !successful)return res.status(failureStatus).json({error:'書影情報を取得できませんでした'})
+      if(cover)cover={...cover,isbn:selectedISBN||'',openbd,source:cover.source||'Google Books'}
+      res.setHeader('Cache-Control',cover?'public, max-age=300, s-maxage=3600':'public, max-age=300, s-maxage=900')
+      return res.status(200).json({title:exact.title,cover,source:cover?.source||'Google Books'})
     }
     if (req.query.mode === 'recent') {
       const params = new URLSearchParams({q:'subject:comics manga',orderBy:'newest',langRestrict:'ja',printType:'books',maxResults:'40',key:apiKey})

@@ -502,16 +502,18 @@ function drainCoverQueue(){
     const job=coverQueue.shift()
     if(coverPaused || coverRequests>=coverRequestLimit){job.resolve(null);coverMemo.delete(job.title);continue}
     coverActive++;coverRequests++
-    fetch('/api/books?mode=cover&v=3&type=manga&q='+encodeURIComponent(job.title),{signal:AbortSignal.timeout(16000)})
+    fetch('/api/books?mode=cover&v=4&type=manga&q='+encodeURIComponent(job.title),{signal:AbortSignal.timeout(16000)})
       .then(async response=>{
         if(response.status===429||response.status===503)coverPaused=true
         if(!response.ok)throw Error('cover unavailable')
         const data=await response.json()
         if(data.title!==job.title || !data.cover?.image)return null
         const url=new URL(data.cover.image)
-        if(url.protocol!=='https:' || !/^(?:(?:[a-z0-9-]+\.)?books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname))return null
+        if(url.protocol!=='https:' || (url.hostname!=='cover.openbd.jp'&&!/^(?:(?:[a-z0-9-]+\.)?books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname)))return null
         const alternates=(Array.isArray(data.cover.alternates)?data.cover.alternates:[]).filter(value=>{try{const u=new URL(value);return u.protocol==='https:'&&/^(?:(?:[a-z0-9-]+\.)?books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(u.hostname)}catch{return false}})
-        return {...data.cover,alternates}
+        let openbd=null
+        try{const u=new URL(data.cover.openbd?.image);if(u.protocol==='https:'&&u.hostname==='cover.openbd.jp')openbd=data.cover.openbd}catch{}
+        return {...data.cover,alternates,openbd}
       }).then(job.resolve).catch(()=>{coverMemo.delete(job.title);job.resolve(null)})
       .finally(()=>{coverActive--;drainCoverQueue()})
   }
@@ -528,9 +530,10 @@ function CatalogCover({work,eager=false,fallbackImages=[]}){
   const [cover,setCover]=useState(null)
   const [imageIndex,setImageIndex]=useState(0)
   const [dimensions,setDimensions]=useState(null)
+  const [verifiedOpenBD,setVerifiedOpenBD]=useState(null)
   useEffect(()=>{
     let active=true
-    setCover(null);setImageIndex(0);setDimensions(null)
+    setCover(null);setImageIndex(0);setDimensions(null);setVerifiedOpenBD(null)
     const load=()=>requestCatalogCover(work.title).then(value=>{if(active&&value){setCover(value);setImageIndex(0);setDimensions(null)}})
     if(!node.current)return
     if(eager||!('IntersectionObserver' in window)){load();return ()=>{active=false}}
@@ -540,10 +543,23 @@ function CatalogCover({work,eager=false,fallbackImages=[]}){
     observer.observe(node.current)
     return ()=>{active=false;observer.disconnect()}
   },[work.title,eager])
-  const images=[...new Set([...(cover?[cover.image,...(cover.alternates||[])]:[]),...fallbackImages].filter(Boolean))]
+  useEffect(()=>{
+    const candidate=cover?.openbd
+    if(!candidate||candidate.image===cover.image)return
+    let active=true
+    const probe=new Image()
+    probe.onload=()=>{
+      if(active&&probe.naturalWidth>=Math.max(180,cover.imageWidth||0)&&probe.naturalHeight>=180){
+        setVerifiedOpenBD(candidate);setImageIndex(0);setDimensions(null)
+      }
+    }
+    probe.src=candidate.image
+    return()=>{active=false;probe.onload=null;probe.onerror=null}
+  },[cover])
+  const images=[...new Set([verifiedOpenBD?.image,...(cover?[cover.image,...(cover.alternates||[])]:[]),...fallbackImages].filter(Boolean))]
   const image=images[imageIndex]
   return <div className="catalogue-cover-image" ref={node}>
-    {image?<img key={image} src={image} alt={work.title+'の書影'} title={cover?.editionTitle||work.title} width="128" height="182" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" style={dimensions?{maxWidth:dimensions.w+'px',maxHeight:dimensions.h+'px'}:undefined} onError={()=>{setDimensions(null);setImageIndex(i=>i+1)}} onLoad={e=>{const w=e.currentTarget.naturalWidth,h=e.currentTarget.naturalHeight;if(w<20||h<20){setDimensions(null);setImageIndex(i=>i+1)}else setDimensions({w,h})}}/>:<div className="catalogue-cover-placeholder"><BookOpen size={23} aria-hidden="true"/><span>書影未取得</span></div>}
+    {image?<img key={image} src={image} alt={work.title+'の書影'} title={(image===verifiedOpenBD?.image?verifiedOpenBD.editionTitle:cover?.editionTitle)||work.title} width="128" height="182" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" style={dimensions?{maxWidth:dimensions.w+'px',maxHeight:dimensions.h+'px'}:undefined} onError={()=>{setDimensions(null);setImageIndex(i=>i+1)}} onLoad={e=>{const w=e.currentTarget.naturalWidth,h=e.currentTarget.naturalHeight;if(w<20||h<20){setDimensions(null);setImageIndex(i=>i+1)}else setDimensions({w,h})}}/>:<div className="catalogue-cover-placeholder"><BookOpen size={23} aria-hidden="true"/><span>書影未取得</span></div>}
   </div>
 }
 
@@ -3623,7 +3639,7 @@ export default function App() {
               </select>
             </div>
 
-            <div className="catalogue-view-controls"><div role="group" aria-label="作品の表示形式"><button type="button" className="ghost-button" aria-pressed={catalogueView==='covers'} onClick={()=>setCatalogueView('covers')}>表紙付き</button><button type="button" className="ghost-button" aria-pressed={catalogueView==='list'} onClick={()=>setCatalogueView('list')}>タイトル一覧</button></div><small>第1巻と高解像度の書影を優先します。元画像が小さい場合は無理に引き伸ばしません。書影提供：<a href="https://books.google.com/" target="_blank" rel="noopener noreferrer">Google Books</a>。取得できない場合は代替表示。通信量を抑えるため、1ページにつき最大60作品を順次取得します。</small></div>
+            <div className="catalogue-view-controls"><div role="group" aria-label="作品の表示形式"><button type="button" className="ghost-button" aria-pressed={catalogueView==='covers'} onClick={()=>setCatalogueView('covers')}>表紙付き</button><button type="button" className="ghost-button" aria-pressed={catalogueView==='list'} onClick={()=>setCatalogueView('list')}>タイトル一覧</button></div><small>第1巻と高解像度の書影を優先します。元画像が小さい場合は無理に引き伸ばしません。書影提供：<a href="https://openbd.jp/" target="_blank" rel="noopener noreferrer">openBD</a>・<a href="https://books.google.com/" target="_blank" rel="noopener noreferrer">Google Books</a>。取得できない場合は代替表示。通信量を抑えるため、1ページにつき最大60作品を順次取得します。</small></div>
             <div className="catalogue-result-summary">
               <strong>{filteredCatalogueWorks.length}作品</strong>
               <span>条件に一致</span>
