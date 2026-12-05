@@ -274,6 +274,13 @@ function curatedSeriesInfo(type, title) {
   return popular ? { ...popular, curated: true } : null
 }
 
+function catalogDetail(type, title) {
+  const curated = curatedSeriesInfo(type, title)
+  const catalog = type === 'manga' ? mangaCatalog.find(work => seriesKey(type, work.title) === seriesKey(type, title)) : null
+  if (!curated && !catalog) return null
+  return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'unavailable'}
+}
+
 function rankingHref(type) {
   return `/ranking/${type === 'novel' ? 'novel' : 'manga'}`
 }
@@ -990,6 +997,8 @@ export default function App() {
         return
       }
 
+      const fallback = seriesName ? catalogDetail(urlType, seriesName) : null
+      if (active && fallback) { setType(urlType); setDetailWork(fallback) }
       try {
         if (seriesName) {
           const response = await fetch(`/api/books?q=${encodeURIComponent(seriesName)}&type=${urlType}`)
@@ -997,13 +1006,14 @@ export default function App() {
           if (!response.ok) throw new Error(data.error || '作品情報を取得できませんでした')
 
           const expectedKey = seriesKey(urlType, seriesName)
-          const item = (data.items || []).find((candidate) => seriesKey(urlType, candidate.title) === expectedKey)
-            || (data.items || [])[0]
+          const item = (data.items || []).find((candidate) => seriesKey(urlType, candidate.title) === expectedKey) || fallback
 
           if (active && item) {
             setType(urlType)
             setDetailWork({
-              ...item,
+              ...fallback, ...item,
+              author: fallback?.author || item.author || '',
+              genre: fallback?.genre || item.genre,
               title: seriesName,
               seriesTitle: seriesName,
             })
@@ -1326,6 +1336,22 @@ export default function App() {
       : null,
     [detailWork, detailSeriesKey],
   )
+
+  const detailCatalogInfo = useMemo(() => detailWork?.type === 'manga' ? catalogueWorks.find(work => seriesKey('manga',work.title) === detailSeriesKey) : null, [detailWork, detailSeriesKey, catalogueWorks])
+  const detailThemes = useMemo(() => detailCatalogInfo ? mangaDiscoveryThemes.filter(theme => theme.titles.includes(detailCatalogInfo.title)) : [], [detailCatalogInfo])
+  useEffect(() => {
+    if (!detailWork || detailWork.sourceId || !detailCatalogInfo || detailWork.metadataStatus === 'unavailable') return
+    const controller = new AbortController()
+    const title = detailWork.title
+    fetch('/api/books?q=' + encodeURIComponent(title) + '&type=manga', {signal:controller.signal})
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        const hit = data?.items?.find(item => seriesKey('manga',item.title) === detailSeriesKey)
+        if (!hit?.sourceId || controller.signal.aborted) return
+        setDetailWork(prev => prev && seriesKey(prev.type,prev.title) === detailSeriesKey ? {...prev,...hit,title:prev.title,seriesTitle:prev.title,author:detailCatalogInfo.author || hit.author || prev.author,genre:detailCatalogInfo.category || hit.genre} : prev)
+      }).catch(() => {})
+    return () => controller.abort()
+  }, [detailSeriesKey, detailWork?.sourceId, detailCatalogInfo, detailWork?.metadataStatus])
 
   const detailRecommendations = useMemo(() => {
     if (!detailWork) return []
@@ -3519,7 +3545,7 @@ export default function App() {
               <div className="detail-main">
                 <span className="detail-type">{detailWork.type === 'manga' ? '漫画' : '小説'} ・ {detailWork.genre || '書籍'}</span>
                 <h1>{detailWork.title}</h1>
-                <p className="detail-author">{detailWork.author || '著者情報なし'}</p>
+                <p className="detail-author">{detailCompletedInfo?.author || detailCatalogInfo?.author || detailWork.author || '著者情報は未確認'}</p>
 
                 <div className="detail-stats">
                   <div>
@@ -3574,7 +3600,7 @@ export default function App() {
               </div>
             </section>
 
-            {(detailCompletedInfo || detailWork.description) && (
+            {(detailCompletedInfo || detailWork.description || detailCatalogInfo) && (
               <section className="detail-guide-section">
                 <div className="detail-section-head">
                   <div>
@@ -3600,10 +3626,24 @@ export default function App() {
                     </div>
                   </>
                 ) : (
-                  <p className="detail-guide-copy">{String(detailWork.description || '').replace(/<[^>]+>/g, '').slice(0, 420)}</p>
+                  <p className="detail-guide-copy">{detailWork.description ? String(detailWork.description).replace(/<[^>]+>/g, '').slice(0, 420) : 'あらすじは未確認です。書籍情報や書店の作品紹介でご確認ください。'}</p>
                 )}
               </section>
             )}
+
+            {detailWork.type === 'manga' && <section className="detail-guide-section">
+              <div className="detail-section-head"><div><span className="section-kicker">BOOK FACTS</span><h2>作品情報・おすすめの探し方</h2></div></div>
+              <div className="detail-facts">
+                <span>著者：{detailCompletedInfo?.author || detailCatalogInfo?.author || detailWork.author || '未確認'}</span>
+                <span>ジャンル：{detailCompletedInfo?.category || detailCatalogInfo?.category || detailWork.genre || '未確認'}</span>
+                <span>巻数：{detailCompletedInfo?.volumes || '未確認'}</span>
+                <span>完結状況：{detailCompletedInfo ? '完結（本編）' : '未確認'}</span>
+              </div>
+              {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
+              {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
+              {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}
+              <p className="detail-volume-note">情報源：ヨミピク登録カタログ・完結漫画データ{detailWork.sourceId ? '・Google Books' : ''}。巻数と完結状況は確認済みの登録情報だけを表示します。</p>
+            </section>}
 
             <section className="detail-reviews-section">
               <div className="detail-section-head">
