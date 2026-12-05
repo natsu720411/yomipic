@@ -20,5 +20,10 @@
       "source": "/contact",
       "destination": "/"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "qa/openbd-20261205": false
+    }
+  }
 }

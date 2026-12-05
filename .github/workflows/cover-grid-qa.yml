@@ -1,0 +1,31 @@
+name: OpenBD cover QA
+on:
+  push:
+    branches: ['qa/openbd-20261205']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - name: Check live openBD availability (no image storage)
+        run: |
+          node --input-type=module -e 'const ids=["9784088725093","9784088704531","9784088807232","9784088815169","9784088802640","9784088820118","9784592223214"];try{const r=await fetch("https://api.openbd.jp/v1/get?isbn="+ids.join(","),{signal:AbortSignal.timeout(10000)});console.log("OPENBD_HTTP",r.status);if(r.ok){const rows=await r.json();console.log("OPENBD_COVERAGE",JSON.stringify(ids.map((isbn,i)=>({isbn,record:!!rows[i],cover:!!rows[i]?.summary?.cover,host:rows[i]?.summary?.cover?new URL(rows[i].summary.cover).hostname:null}))));}}catch(e){console.log("OPENBD_PROBE_UNAVAILABLE",e.message)}'
+      - name: Test cover lookup and mobile grid
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/yomipic-preview.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node qa-cover-smoke.mjs
+
+# QA only; no production deployments.
