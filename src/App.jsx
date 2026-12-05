@@ -1225,11 +1225,11 @@ export default function App() {
       )
     }
     if (sort === 'rated') {
-      return combined.sort((a, b) =>
-        b.score - a.score ||
-        b.reviews - a.reviews ||
-        b.popularity - a.popularity
-      )
+      const reviewed=combined.filter(work=>Number(work.reviews)>0)
+      const total=reviewed.reduce((sum,work)=>sum+Number(work.reviews),0)
+      const prior=total?reviewed.reduce((sum,work)=>sum+Number(work.score)*Number(work.reviews),0)/total:0
+      const adjusted=work=>Number(work.reviews)>0?(Number(work.score)*Number(work.reviews)+prior*5)/(Number(work.reviews)+5):0
+      return combined.sort((a,b)=>adjusted(b)-adjusted(a)||Number(b.reviews||0)-Number(a.reviews||0)||b.popularity-a.popularity)
     }
     return combined.sort((a, b) => b.popularity - a.popularity)
   }, [communityWorks, starterByType, type, sort])
@@ -1861,7 +1861,7 @@ export default function App() {
   }
   const exportBookshelf = () => {
     try {
-      const data={version:1, savedWorks:bookshelfWorks.map(workSnapshot), readWorks:readWorks.map(workSnapshot), progress:readingProgress}
+      const data={version:1, savedWorks:bookshelfWorks.map(workSnapshot), readWorks:readWorks.map(workSnapshot), progress:readingProgress,readingDates,readingGoal}
       const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
       const a=document.createElement('a');a.href=url;a.download='yomipic-bookshelf.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
       setBackupStatus('バックアップを保存しました')
@@ -1882,6 +1882,7 @@ export default function App() {
       setLocalSavedWorks(prev=>merge(prev,savedRows));setReadWorks(prev=>merge(prev,readRows))
       setSaved(prev=>new Set([...prev,...savedRows.map(seriesWorkId)]))
       setReadingProgress(prev=>({...progress,...prev}))
+      if(data.readingDates&&typeof data.readingDates==='object'&&!Array.isArray(data.readingDates)){const imported=Object.fromEntries(Object.entries(data.readingDates).filter(([key,date])=>allowed.has(key)&&typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)));setReadingDates(prev=>({...imported,...prev}))}
       setBackupStatus('現在の本棚を残して復元しました（端末内の記録）')
     } catch {setBackupStatus('対応するヨミピクのバックアップファイルではありません')}
   }
@@ -3745,6 +3746,7 @@ export default function App() {
                       <span>⏱ {completedLengthText(detailCompletedInfo)}</span>
                     </div>
                     <p className="detail-guide-copy">{detailCompletedInfo.note}</p>
+                    {detailWork.description && <><h3>取得した書籍版の紹介</h3><p className="detail-guide-copy">{String(detailWork.description).replace(/<[^>]+>/g,'').slice(0,420)}</p></>}
                     {detailCompletedInfo.volumeNote && <p className="detail-volume-note">※ {detailCompletedInfo.volumeNote}</p>}
                     <div className="detail-guide-links">
                       <a href="/guide/manga/completed">完結漫画100選を見る</a>
