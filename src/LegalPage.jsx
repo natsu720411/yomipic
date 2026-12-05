@@ -141,10 +141,11 @@ function Terms() {
 function Contact() {
   const params = new URLSearchParams(window.location.search)
   const report = String(params.get('report') || '').slice(0, 180)
-  const title = report ? '【通報】ヨミピク掲載内容について' : '【問い合わせ】ヨミピクについて'
+  const request = params.get('request') === '1' && !report
+  const title = report ? '【通報】ヨミピク掲載内容について' : request ? '【作品追加リクエスト】ヨミピク' : '【問い合わせ】ヨミピクについて'
   const body = report
     ? `通報対象：${report}\n\n通報理由：\n\n※氏名・住所・電話番号などの個人情報は書かないでください。`
-    : 'お問い合わせ内容：\n\n※氏名・住所・電話番号などの個人情報は書かないでください。'
+    : request ? '作品名：\n作者（分かれば）：\n出版社・公式情報のURL（分かれば）：\n\n※個人情報は書かないでください。' : 'お問い合わせ内容：\n\n※氏名・住所・電話番号などの個人情報は書かないでください。'
   const issueUrl = `https://github.com/natsu720411/yomipic/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`
 
   const trackContact = () => {
@@ -170,7 +171,7 @@ function Contact() {
         <h2>お問い合わせ方法</h2>
         <p>現在はGitHub Issuesを窓口として利用しています。リンク先は公開ページのため、氏名・住所・電話番号・メールアドレスなどの個人情報や、公開したくない情報は入力しないでください。</p>
         <a className="legal-primary-button" href={issueUrl} target="_blank" rel="noreferrer" onClick={trackContact}>
-          {report ? 'この内容を通報する' : 'お問い合わせを作成する'} <ExternalLink size={16} />
+          {report ? 'この内容を通報する' : request ? '作品追加リクエストを作成する' : 'お問い合わせを作成する'} <ExternalLink size={16} />
         </a>
       </section>
 
