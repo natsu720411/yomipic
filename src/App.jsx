@@ -282,6 +282,12 @@ function curatedSeriesInfo(type, title) {
 
 // Confirmed official links; absent entries mean unconfirmed, not "not adapted".
 const verifiedAdaptations = {
+  "九龍ジェネリックロマンス": {"anime":"https://www.kowloongr.jp/anime/","live":"https://www.kowloongr.jp/movie/"},
+  "パリピ孔明": {"anime":"https://paripikoumei-anime.com/tv/"},
+  "外科医エリーゼ": {"anime":"https://surgeon-elise.com/"},
+  "王様ランキング": {"anime":"https://osama-ranking.com/"},
+  "道産子ギャルはなまらめんこい": {"anime":"https://www.tv-tokyo.co.jp/anime/dosankogal/"},
+  "ささやくように恋を唄う": {"anime":"https://sasakoi-anime.com/"},
   '鬼滅の刃': {anime:'https://kimetsu.com/anime/'},
   'BLEACH': {anime:'https://bleach-anime.com/'},
   '逃げ上手の若君': {anime:'https://nigewaka.run/'},
@@ -912,9 +918,10 @@ export default function App() {
     const term = normalizeSearchText(catalogueQuery)
     const selectedTitles = catalogueGroup === 'all' ? null : new Set([...mangaCatalogGroups, ...mangaDiscoveryThemes].find(g => g.slug === catalogueGroup)?.titles || [])
     let rows = catalogueWorks.filter((work) => {
-      if (term && !work.searchText.includes(term)) return false
+      if (term && !String(catalogueQuery).trim().split(/\s+/).every(part => work.searchText.includes(normalizeSearchText(part)))) return false
       if (selectedTitles && !selectedTitles.has(work.title)) return false
       if(!includedTags.every(tag=>work.tags.includes(tag)) || excludedTags.some(tag=>work.tags.includes(tag))) return false
+      if(excludedTags.length && work.slug===archiveSlug) return false
       if(adaptationFilter!=='all' && !verifiedAdaptations[work.title]?.[adaptationFilter]) return false
       if (catalogueStatus === 'completed' && !work.completed) return false
       if (catalogueStatus === 'other' && work.completed) return false
@@ -998,7 +1005,7 @@ export default function App() {
     const pool = [
       ...popularSeries,
       ...completedMangaPicks.map((work) => ({ type: 'manga', title: work.title, author: work.author })),
-      ...mangaCatalog.map((work) => ({ type: 'manga', title: work.title, author: '', genre: work.category })),
+      ...catalogueWorks,
     ]
     const seen = new Set()
     return pool.filter(work => work.type === type).flatMap(work => {
@@ -1007,15 +1014,16 @@ export default function App() {
       seen.add(key)
       const title = normalizeSearchText(work.title)
       const author = normalizeSearchText(work.author)
+      const publisher = normalizeSearchText(work.bibliography?.publisher || '')
       const aliases = searchAliases.filter(([kind,, target]) => kind === work.type && target === work.title).map(([, alias]) => normalizeSearchText(alias))
-      let score = title === term || aliases.includes(term) ? 100 : title.startsWith(term) ? 80 : title.includes(term) ? 60 : author.includes(term) ? 50 : aliases.some(alias => alias.startsWith(term)) ? 40 : 0
+      let score = title === term || aliases.includes(term) ? 100 : title.startsWith(term) ? 80 : title.includes(term) ? 60 : author.includes(term) ? 50 : publisher.includes(term) ? 45 : aliases.some(alias => alias.startsWith(term)) ? 40 : 0
       if (!score && term.length >= 3 && Math.abs(title.length - term.length) <= 2) {
         const distance = editDistance(term, title)
         if (distance <= (term.length <= 5 ? 1 : 2)) score = 20 - distance
       }
       return score ? [{work, score}] : []
     }).sort((a,b) => b.score-a.score || a.work.title.length-b.work.title.length).slice(0,6).map(row => row.work)
-  }, [query, type])
+  }, [query, type, catalogueWorks])
 
   useEffect(() => {
     let active = true
@@ -2244,6 +2252,7 @@ export default function App() {
     setLiveLoading(true)
     setLiveError('')
 
+    const localMatches = targetType === 'manga' && !landing ? catalogueWorks.filter(work => {const termKey=normalizeSearchText(resolvedTerm);return termKey && [work.title,work.author,work.bibliography?.publisher,work.bibliography?.sourceTitle].some(v=>normalizeSearchText(v).includes(termKey))}).slice(0,30).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
     try {
       const exactCatalogMatch = targetType === 'manga' && mangaCatalog.some((work) => normalizeSearchText(work.title) === normalizeSearchText(resolvedTerm))
       const cached = readSearchCache(targetType, resolvedTerm)
@@ -2259,7 +2268,7 @@ export default function App() {
 
       const uniqueSeries = []
       const seenSeries = new Set()
-      for (const item of rawItems || []) {
+      for (const item of [...(rawItems || []), ...localMatches]) {
         const canonicalTitle = item.seriesTitle || seriesTitle(item.title)
         const key = seriesKey(item.type, canonicalTitle)
         if (seenSeries.has(key)) continue
@@ -2278,8 +2287,8 @@ export default function App() {
         setTimeout(() => document.getElementById('search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
       }
     } catch (error) {
-      setLiveResults([])
-      setLiveError(error.message || '検索に失敗しました')
+      setLiveResults(localMatches)
+      setLiveError(localMatches.length ? '外部書籍検索は利用できませんでした。登録作品を表示しています。' : (error.message || '検索に失敗しました'))
     } finally {
       setLiveLoading(false)
     }
@@ -3515,8 +3524,8 @@ export default function App() {
             <div className="catalogue-filter-panel">
               <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
               {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>類似タグの多い漫画</strong><div className="manga-title-chips">{similarWorks.map(work => <a key={work.title} href={seriesHref(work)}>{work.title}（共通タグ率 {work.similarity}%）</a>)}</div><small>共通タグ数÷両作品のタグの和集合。内容全体の類似度を保証するものではありません。</small></div>}
-              <div style={{gridColumn:"1 / -1"}}><details><summary>設定・世界観・複数条件（全条件に一致）</summary><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...classifiedGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
-              <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="登録作品から作品名で絞り込み" /></label>
+              <div style={{gridColumn:"1 / -1"}}><details><summary>設定・世界観・複数条件（全条件に一致）</summary><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...classifiedGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できないため、除外条件を選択した場合は表示しません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
+              <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="作品名・作者名・出版社で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
                 <option value="all">全ジャンル</option>
                 {[...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => <option key={group.slug} value={group.slug}>{group.emoji} {group.label}</option>)}
@@ -3862,7 +3871,7 @@ export default function App() {
                     </div>
                   </>
                 ) : (
-                  <p className="detail-guide-copy">{detailWork.description ? String(detailWork.description).replace(/<[^>]+>/g, '').slice(0, 420) : 'あらすじは未確認です。書籍情報や書店の作品紹介でご確認ください。'}</p>
+                  <p className="detail-guide-copy">{detailCatalogInfo?.bibliography?.editorialIntroduction?.summary || (detailWork.description ? String(detailWork.description).replace(/<[^>]+>/g, '').slice(0, 420) : 'あらすじは未確認です。書籍情報や書店の作品紹介でご確認ください。')}</p>
                 )}
               </section>
             )}
@@ -3876,6 +3885,7 @@ export default function App() {
                 <span>完結状況：{detailCompletedInfo ? '完結（本編）' : '未確認'}</span>
               </div>
               {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
+              {detailCatalogInfo?.bibliography?.editorialIntroduction && <div className="detail-guide-copy"><p>おすすめ理由：{detailCatalogInfo.bibliography.editorialIntroduction.recommendation}</p><a href={detailCatalogInfo.bibliography.editorialIntroduction.sourceUrl} target="_blank" rel="noopener noreferrer">紹介の参照元（公式）</a></div>}
               {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && !detailCatalogInfo.bibliography && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
               {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンルはヨミピク独自の編集分類です。未確認の巻数・完結状況は推定しません。</p>{detailCompletedInfo?.sourceUrl&&<p><a href={detailCompletedInfo.sourceUrl} target="_blank" rel="noopener noreferrer">出版社の完結・巻数情報を確認</a></p>}</div>}
               {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}

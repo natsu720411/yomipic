@@ -898,6 +898,96 @@ export const completedMangaPicks = [
     "volumeNote": "出版社の刊行情報で確認",
     "sourceUrl": "https://www.kodansha.co.jp/comic/products/0000330350",
     "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "パーフェクトスキャンダル",
+    "author": "菊乃杏",
+    "category": "恋愛・学園",
+    "volumes": "全11巻",
+    "note": "高校生の俳優とアイドルの恋を追いたい人に。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098708030000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "バイ・スプリング",
+    "author": "林マキ・ゆずき暎",
+    "category": "青春・恋愛",
+    "volumes": "全3巻",
+    "note": "経済的に苦しい少年と女子高生の出会いを描く短編シリーズ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098605430000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "クズとケモ耳",
+    "author": "杉しっぽ",
+    "category": "ファンタジー・恋愛",
+    "volumes": "全12巻",
+    "note": "異なる立場に置かれた二人の関係と差別を描く恋愛作品。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shogakukan.co.jp/books/09872690",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "目覚めたらキスしてよ",
+    "author": "今澤まいこ",
+    "category": "学園・恋愛",
+    "volumes": "全5巻",
+    "note": "自分を変えたい少女の恋の行方を楽しみたい人に。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098710410000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "望外ヘビーラブ",
+    "author": "島袋ユミ",
+    "category": "恋愛",
+    "volumes": "全4巻",
+    "note": "愛情表現の強い恋人とのラブコメを読みたい人に。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098710430000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "孤島部長",
+    "author": "八海つむ",
+    "category": "仕事・ラブコメ",
+    "volumes": "全4巻",
+    "note": "無人島で上司と新人が協力するコメディ。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/091294240000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "三日月のドラゴン",
+    "author": "長尾謙一郎",
+    "category": "青春・格闘技",
+    "volumes": "全7巻",
+    "note": "空手を通じて成長する若者の物語。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/098603580000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "Dear CALL-ディアコール-",
+    "author": "群千キリ",
+    "category": "ファンタジー",
+    "volumes": "全4巻",
+    "note": "召喚能力を持つ仲間たちの冒険を描くファンタジー。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882560882237315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "神緒ゆいは髪を結い",
+    "author": "椎橋寛",
+    "category": "学園・バトル",
+    "volumes": "全4巻",
+    "note": "髪飾りに秘密を持つ少女をめぐる学園アクション。",
+    "volumeNote": "通常コミックス版・公式刊行情報",
+    "sourceUrl": "https://shonenjumpplus.com/episode/13933686331608976314",
+    "verifiedOn": "2026-12-05"
   }
 ]
 
