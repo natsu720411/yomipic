@@ -20,5 +20,10 @@
       "source": "/contact",
       "destination": "/"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "qa/catalog-quality-20261205": false
+    }
+  }
 }
