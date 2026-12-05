@@ -677,6 +677,10 @@ export default function App() {
       return Array.isArray(value) ? value.slice(0, 200) : []
     } catch { return [] }
   })
+  const [recentEditions, setRecentEditions] = useState([])
+  const [recentEditionStatus, setRecentEditionStatus] = useState('idle')
+  const [backupStatus, setBackupStatus] = useState('')
+  const [randomWork, setRandomWork] = useState(null)
   const [recentViews, setRecentViews] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('yomipic-recent-views') || '[]')
@@ -1834,6 +1838,47 @@ export default function App() {
       setDiagnosisShareStatus('診断画像を保存しました')
       trackEvent('yomipic_diagnosis_image_save')
     } catch { setDiagnosisShareStatus('画像を作成できませんでした') }
+  }
+
+  const loadRecentEditions = async () => {
+    setRecentEditionStatus('loading')
+    try {
+      const response=await fetch('/api/books?mode=recent&type=manga')
+      const data=await response.json()
+      if(!response.ok) throw Error(data.error || '取得できませんでした')
+      setRecentEditions(Array.isArray(data.items)?data.items:[])
+      setRecentEditionStatus('ready')
+    } catch { setRecentEditionStatus('error') }
+  }
+  const exportBookshelf = () => {
+    try {
+      const data={version:1, savedWorks:bookshelfWorks.map(workSnapshot), readWorks:readWorks.map(workSnapshot), progress:readingProgress}
+      const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+      const a=document.createElement('a');a.href=url;a.download='yomipic-bookshelf.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+      setBackupStatus('バックアップを保存しました')
+    } catch {setBackupStatus('保存できませんでした')}
+  }
+  const importBookshelf = async (event) => {
+    const file=event.target.files?.[0];event.target.value=''
+    if(!file) return
+    try {
+      if(file.size>2000000) throw Error('too large')
+      const data=JSON.parse(await file.text())
+      if(data.version!==1 || !Array.isArray(data.savedWorks) || !Array.isArray(data.readWorks) || !data.progress || typeof data.progress!=='object' || Array.isArray(data.progress)) throw Error('invalid')
+      const clean=rows=>rows.slice(0,200).filter(w=>w && ['manga','novel'].includes(w.type)&&typeof w.title==='string'&&w.title.trim()&&w.title.length<=300).map(w=>workSnapshot({type:w.type,title:w.title,author:typeof w.author==='string'?w.author.slice(0,200):'',genre:typeof w.genre==='string'?w.genre.slice(0,100):'',id:'catalog-'+encodeURIComponent(w.title)}))
+      const savedRows=clean(data.savedWorks), readRows=clean(data.readWorks)
+      const merge=(old,rows)=>{const byKey=new Map(old.map(w=>[seriesKey(w.type,w.title),w]));for(const w of rows){const key=seriesKey(w.type,w.title);if(!byKey.has(key))byKey.set(key,w)}return [...byKey.values()].slice(0,200)}
+      const allowed=new Set([...savedRows,...readRows].map(w=>seriesKey(w.type,w.title)))
+      const progress=Object.fromEntries(Object.entries(data.progress).filter(([key,v])=>allowed.has(key)&&v&&typeof v==='object').map(([key,v])=>[key,{volumes:Math.max(0,Math.min(9999,Math.floor(Number(v.volumes)||0))),favorite:v.favorite===true}]))
+      setLocalSavedWorks(prev=>merge(prev,savedRows));setReadWorks(prev=>merge(prev,readRows))
+      setSaved(prev=>new Set([...prev,...savedRows.map(seriesWorkId)]))
+      setReadingProgress(prev=>({...progress,...prev}))
+      setBackupStatus('現在の本棚を残して復元しました（端末内の記録）')
+    } catch {setBackupStatus('対応するヨミピクのバックアップファイルではありません')}
+  }
+  const chooseRandomWork = () => {
+    const pool=filteredCatalogueWorks.filter(work=>!readSeriesKeys.has(seriesKey('manga',work.title))&&work.title!==randomWork?.title)
+    setRandomWork(pool.length?pool[Math.floor(Math.random()*pool.length)]:null)
   }
 
   const toggleLocalSave = (work, forceSaved = null) => {
@@ -3172,6 +3217,14 @@ export default function App() {
           </section>
         )}
 
+        {pageRoute.kind === 'home' && !hasSearched && <section className="content-section" id="new-editions">
+          <div className="section-top"><div><span className="section-kicker">NEW EDITIONS</span><h2>最近出版された漫画を探す</h2><p>Google Booksで出版日が直近90日以内と確認できる日本語漫画の書籍版。新連載や最新刊を網羅する一覧ではありません。</p></div></div>
+          <button className="ghost-button" type="button" onClick={loadRecentEditions} disabled={recentEditionStatus==='loading'}>{recentEditionStatus==='loading'?'取得中…':recentEditionStatus==='idle'?'新着書籍を表示':'更新する'}</button>
+          {recentEditionStatus==='error' && <p role="status">書籍情報を取得できませんでした。再度お試しください。</p>}
+          {recentEditionStatus==='ready' && !recentEditions.length && <p role="status">条件に一致する書籍が見つかりませんでした。</p>}
+          <div className="personal-home-grid">{recentEditions.map(work=><a key={work.id} href={work.infoLink?.startsWith('https://')?work.infoLink:seriesHref(work)} target="_blank" rel="noopener noreferrer"><span>{work.publishedDate} 出版</span><strong>{work.title}</strong><small>{work.author||'著者未確認'}</small><ChevronRight size={16}/></a>)}</div>
+        </section>}
+
         <section className="content-section bookshelf-section" id="bookshelf">
           <div className="section-top">
             <div>
@@ -3182,6 +3235,7 @@ export default function App() {
             <div className="bookshelf-count"><BookmarkCheck size={17} /> {bookshelfWorks.length}冊</div>
           </div>
 
+          <div className="bookshelf-transfer"><button className="ghost-button" type="button" onClick={exportBookshelf}>本棚をバックアップ</button><label className="ghost-button">バックアップを復元<input type="file" accept=".json,application/json" onChange={importBookshelf} aria-label="本棚のバックアップを復元" /></label><small role="status">{backupStatus}</small></div>
           <div className="detail-facts" aria-label="この端末の読書統計" style={{display:'flex',flexWrap:'wrap',gap:12,margin:'0 0 16px'}}>
             <span>読みたい {bookshelfWorks.length}作品</span>
             <span>読んだ {readWorks.length}作品</span>
@@ -3337,6 +3391,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="random-manga-picker"><button className="ghost-button" type="button" onClick={chooseRandomWork}>🎲 条件に合う漫画をランダム提案</button>{randomWork && <a href={seriesHref(randomWork)}><strong>{randomWork.title}</strong>（{randomWork.category}）</a>}</div>
             <div className="catalogue-filter-panel">
               <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
               {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>同じジャンルの候補</strong><div className="manga-title-chips">{similarWorks.map(work => <a key={work.title} href={seriesHref(work)}>{work.title}</a>)}</div><small>登録ジャンルと確認済み巻数を基準に選んでいます。</small></div>}
