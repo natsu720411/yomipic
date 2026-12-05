@@ -48,32 +48,27 @@ function rawGoogleImage(info) {
   return links.extraLarge || links.large || links.medium || links.small || links.thumbnail || links.smallThumbnail || ''
 }
 
-function imageCandidates(info) {
-  const values = []
-  const raw = rawGoogleImage(info)
-
-  if (raw) {
-    try {
-      const url = new URL(raw.replace(/^http:/, 'https:'))
-      if (/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname)) {
-        url.searchParams.set('zoom', '2')
-        url.searchParams.delete('edge')
-      }
-      values.push(url.toString())
-      const original = raw.replace(/^http:/, 'https:')
-      if (original.startsWith('https://')) values.push(original)
-    } catch {
-      values.push(raw.replace(/^http:/, 'https:'))
-    }
+// Prefer provider-declared sizes and preserve signed image URLs.
+function googleCoverVariants(info) {
+  const sizes=[['extraLarge',1280],['large',800],['medium',575],['small',300],['thumbnail',128],['smallThumbnail',80]]
+  const values=[]
+  for(const [name,width] of sizes){
+    const raw=info?.imageLinks?.[name]
+    if(typeof raw!=='string')continue
+    try{
+      const u=new URL(raw.replace(/^http:/,'https:'))
+      if(u.protocol!=='https:'||!/^(?:(?:[a-z0-9-]+\.)?books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(u.hostname))continue
+      if(!values.some(v=>v.url===u.href))values.push({url:u.href,width})
+    }catch{}
   }
-
-  const identifiers = Array.isArray(info?.industryIdentifiers) ? info.industryIdentifiers : []
-  const isbn = identifiers.find((row) => row.type === 'ISBN_13')?.identifier
-    || identifiers.find((row) => row.type === 'ISBN_10')?.identifier
-
-  if (isbn && /^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`)
-
-  return [...new Set(values.filter(Boolean))]
+  return values
+}
+function imageCandidates(info) {
+  const values=googleCoverVariants(info).map(v=>v.url)
+  const identifiers=Array.isArray(info?.industryIdentifiers)?info.industryIdentifiers:[]
+  const isbn=identifiers.find(row=>row.type==='ISBN_13')?.identifier||identifiers.find(row=>row.type==='ISBN_10')?.identifier
+  if(isbn&&/^(?:\d{13}|\d{9}[\dX])$/.test(isbn))values.push('https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(isbn)+'-L.jpg?default=false')
+  return [...new Set(values)]
 }
 
 function bestImage(info) {
@@ -143,10 +138,9 @@ function isFirstVolume(info) {
   return /(?:第\s*1\s*巻|1\s*巻|\(\s*1\s*\)|\s1)\s*$/u.test(t)
 }
 function allowedCoverImage(info) {
-  const raw=rawGoogleImage(info)
-  if(!raw)return ''
-  try{const u=new URL(raw.replace(/^http:/,'https:'));return u.protocol==='https:'&&/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(u.hostname)?u.href:''}catch{return ''}
+  return googleCoverVariants(info)[0]?.url || ''
 }
+
 function titleSearchVariants(title) {
   const values = [String(title || '').trim()]
   const japanesePrefix = String(title || '').match(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々〆ヵヶー・\s]+/u)?.[0]?.trim()
@@ -188,6 +182,7 @@ export default async function handler(req, res) {
       ratingsCount: Number(info.ratingsCount || 0),
       image,
       imageCandidates: images,
+      imageWidth: googleCoverVariants(info)[0]?.width || 0,
       infoLink: info.infoLink || '',
       publishedDate: info.publishedDate || '',
       description: info.description || '',
@@ -229,7 +224,27 @@ export default async function handler(req, res) {
       if(failureStatus===429&&!picked.length)return res.status(429).json({error:'書影取得の利用上限に達しました'})
       picked.sort((a,b)=>Number(b.isbnMatch)-Number(a.isbnMatch)||Number(b.first)-Number(a.first)||candidateScore(b.item,exact.title,'manga')-candidateScore(a.item,exact.title,'manga'))
       const best=picked[0]
-      const cover=best?{image:allowedCoverImage(best.item.volumeInfo),alternates:[...new Set(picked.slice(1,5).map(p=>allowedCoverImage(p.item.volumeInfo)))],editionTitle:best.item.volumeInfo.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(best.item.id),firstVolume:best.first}:null
+      let cover=null
+      if(best){
+        const original=best.item.volumeInfo
+        let variants=googleCoverVariants(original)
+        // Query the exact selected volume for richer image metadata.
+        if((variants[0]?.width||0)<575 && /^[A-Za-z0-9_-]{1,100}$/.test(best.item.id)){
+          try{
+            const params=new URLSearchParams({key:apiKey,projection:'full'})
+            const details=await fetch('https://www.googleapis.com/books/v1/volumes/'+encodeURIComponent(best.item.id)+'?'+params.toString(),{signal:AbortSignal.timeout(2500)})
+            if(details.ok){
+              const volume=await details.json()
+              if(volume.id===best.item.id){
+                variants=[...googleCoverVariants(volume.volumeInfo),...variants].sort((a,b)=>b.width-a.width)
+                variants=variants.filter((v,i,all)=>all.findIndex(x=>x.url===v.url)===i)
+              }
+            }
+          }catch{}
+        }
+        const primary=variants[0]
+        cover={image:primary.url,imageWidth:primary.width,variants,alternates:variants.slice(1).map(v=>v.url),editionTitle:original.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(best.item.id),firstVolume:best.first}
+      }
       res.setHeader('Cache-Control',cover?'public, max-age=3600, s-maxage=21600':'public, max-age=300, s-maxage=3600')
       return res.status(200).json({title:exact.title,cover,source:'Google Books'})
     }
