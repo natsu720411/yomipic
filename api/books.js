@@ -87,6 +87,17 @@ function seriesStem(value) {
     .trim()
 }
 
+// Do not assign an unrelated book's author, cover or synopsis to a curated title.
+function matchesSeries(item, title) {
+  const raw = String(item?.volumeInfo?.title || '')
+  const target = cleanText(title)
+  const stem = cleanText(seriesStem(raw))
+  if (!target || !stem) return false
+  if (stem === target) return true
+  const withoutVolume = cleanText(raw.replace(/(?:第\s*)?[0-9０-９]+\s*巻\s*$/u, '').replace(/[（(][0-9０-９]+[）)]\s*$/u, '').trim())
+  return withoutVolume === target
+}
+
 function candidateScore(item, title, type = 'manga') {
   const info = item?.volumeInfo || {}
   const target = cleanText(title)
@@ -236,7 +247,7 @@ export default async function handler(req, res) {
 
       const scored = candidates
         .map((item) => ({ item, score: candidateScore(item, knownTitle, type) }))
-        .filter(({ score }) => score >= 45)
+        .filter(({ item, score }) => matchesSeries(item, knownTitle) && score >= 45)
         .sort((a, b) => b.score - a.score)
 
       const best = scored[0]?.item || null
@@ -251,6 +262,8 @@ export default async function handler(req, res) {
         res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800')
         return res.status(200).json({ items: [representative], curated: true, knownTitle: true, collapsedSeries: true })
       }
+      // Keep the catalog entry usable without pretending that a search hit is the same series.
+      return res.status(200).json({ items: [{ id: 'catalog-' + encodeURIComponent(knownTitle), type, title: knownTitle, seriesTitle: knownTitle, author: '', genre: type === 'manga' ? '漫画' : '小説', metadataStatus: 'unavailable' }], curated: true, knownTitle: true })
     }
 
     const curatedTitles = themeSeeds[`${type}:${q}`]
@@ -260,6 +273,7 @@ export default async function handler(req, res) {
         let candidates = await requestGoogle(`intitle:${title}`, true, 8).catch(() => [])
 
         const best = () => candidates
+          .filter(item => matchesSeries(item, title))
           .map((item) => ({ item, score: candidateScore(item, title, type) }))
           .sort((a, b) => b.score - a.score)[0]?.item || null
 
@@ -278,13 +292,12 @@ export default async function handler(req, res) {
           selected = best()
         }
 
-        return selected
+        return { title, selected }
       }))
 
       const seen = new Set()
       const items = picked
-        .filter(Boolean)
-        .map(normalize)
+        .map(({title, selected}) => selected ? {...normalize(selected), title, seriesTitle: title} : {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: '', genre: type === 'manga' ? '漫画' : '小説', metadataStatus: 'unavailable'})
         .filter((item) => {
           const key = cleanText(seriesStem(item.title))
           if (seen.has(key)) return false
@@ -331,7 +344,7 @@ export default async function handler(req, res) {
         const title = seriesStem(item.title)
         const candidates = await requestGoogle(`intitle:${title}`, false, 10).catch(() => [])
         const best = candidates
-          .filter((candidate) => rawGoogleImage(candidate?.volumeInfo))
+          .filter((candidate) => rawGoogleImage(candidate?.volumeInfo) && matchesSeries(candidate, title))
           .map((candidate) => ({ candidate, score: candidateScore(candidate, title, type) }))
           .sort((a, b) => b.score - a.score)[0]?.candidate
 
