@@ -491,6 +491,7 @@ function rowWork(row) {
 
 // Bounded, shared queue for visible catalog images. No automatic bulk downloads.
 const coverMemo = new Map()
+const coverKnownTitles = new Set(mangaCatalog.map(w=>w.title))
 const coverQueue = []
 let coverActive = 0
 let coverRequests = 0
@@ -501,7 +502,7 @@ function drainCoverQueue(){
     const job=coverQueue.shift()
     if(coverPaused || coverRequests>=coverRequestLimit){job.resolve(null);coverMemo.delete(job.title);continue}
     coverActive++;coverRequests++
-    fetch('/api/books?mode=cover&type=manga&q='+encodeURIComponent(job.title),{signal:AbortSignal.timeout(12000)})
+    fetch('/api/books?mode=cover&v=2&type=manga&q='+encodeURIComponent(job.title),{signal:AbortSignal.timeout(12000)})
       .then(async response=>{
         if(response.status===429||response.status===503)coverPaused=true
         if(!response.ok)throw Error('cover unavailable')
@@ -509,7 +510,8 @@ function drainCoverQueue(){
         if(data.title!==job.title || !data.cover?.image)return null
         const url=new URL(data.cover.image)
         if(url.protocol!=='https:' || !/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname))return null
-        return data.cover
+        const alternates=(Array.isArray(data.cover.alternates)?data.cover.alternates:[]).filter(value=>{try{const u=new URL(value);return u.protocol==='https:'&&/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(u.hostname)}catch{return false}})
+        return {...data.cover,alternates}
       }).then(job.resolve).catch(()=>{coverMemo.delete(job.title);job.resolve(null)})
       .finally(()=>{coverActive--;drainCoverQueue()})
   }
@@ -524,10 +526,10 @@ function requestCatalogCover(title){
 function CatalogCover({work}){
   const node=useRef(null)
   const [cover,setCover]=useState(null)
-  const [failed,setFailed]=useState(false)
+  const [imageIndex,setImageIndex]=useState(0)
   useEffect(()=>{
     let active=true
-    setCover(null);setFailed(false)
+    setCover(null);setImageIndex(0)
     const load=()=>requestCatalogCover(work.title).then(value=>{if(active)setCover(value)})
     if(!node.current)return
     if(!('IntersectionObserver' in window)){load();return ()=>{active=false}}
@@ -537,11 +539,13 @@ function CatalogCover({work}){
     observer.observe(node.current)
     return ()=>{active=false;observer.disconnect()}
   },[work.title])
-  const usable=cover&&!failed
+  const images=cover?[...new Set([cover.image,...(cover.alternates||[])])]:[]
+  const image=images[imageIndex]
   return <div className="catalogue-cover-image" ref={node}>
-    {usable?<img src={cover.image} alt={work.title+'の書影'} title={cover.editionTitle||work.title} width="128" height="182" loading="lazy" decoding="async" onError={()=>setFailed(true)} onLoad={e=>{if(e.currentTarget.naturalWidth<20||e.currentTarget.naturalHeight<20)setFailed(true)}}/>:<div className="catalogue-cover-placeholder"><BookOpen size={23} aria-hidden="true"/><span>書影未取得</span></div>}
+    {image?<img key={image} src={image} alt={work.title+'の書影'} title={imageIndex===0?(cover.editionTitle||work.title):work.title+'の別巻書影'} width="128" height="182" loading="lazy" decoding="async" onError={()=>setImageIndex(i=>i+1)} onLoad={e=>{if(e.currentTarget.naturalWidth<20||e.currentTarget.naturalHeight<20)setImageIndex(i=>i+1)}}/>:<div className="catalogue-cover-placeholder"><BookOpen size={23} aria-hidden="true"/><span>書影未取得</span></div>}
   </div>
 }
+
 function Cover({ work, small = false, eager = false }) {
   const candidates = [...new Set([work.image, ...(Array.isArray(work.imageCandidates) ? work.imageCandidates : [])].filter(Boolean))]
   const [imageIndex, setImageIndex] = useState(0)
@@ -564,10 +568,13 @@ function Cover({ work, small = false, eager = false }) {
           width="240"
           height="340"
           onError={() => setImageIndex((index) => index + 1)}
+          onLoad={e=>{if(e.currentTarget.naturalWidth<20||e.currentTarget.naturalHeight<20)setImageIndex(index=>index+1)}}
         />
       </div>
     )
   }
+
+  if(work.type==='manga'&&coverKnownTitles.has(work.title))return <div className={`cover cover-photo ${small?'cover-small':''} cover-catalog-fallback`}><CatalogCover work={work}/></div>
 
   return (
     <div className={`cover ${small ? 'cover-small' : ''}`} style={{ background: work.accent || 'linear-gradient(145deg,#7c3aed,#ec4899)' }}>
@@ -3613,7 +3620,7 @@ export default function App() {
               </select>
             </div>
 
-            <div className="catalogue-view-controls"><div role="group" aria-label="作品の表示形式"><button type="button" className="ghost-button" aria-pressed={catalogueView==='covers'} onClick={()=>setCatalogueView('covers')}>表紙付き</button><button type="button" className="ghost-button" aria-pressed={catalogueView==='list'} onClick={()=>setCatalogueView('list')}>タイトル一覧</button></div><small>書影提供：<a href="https://books.google.com/" target="_blank" rel="noopener noreferrer">Google Books</a>。取得できない場合は代替表示。通信量を抑えるため、1ページにつき最大60作品を順次取得します。</small></div>
+            <div className="catalogue-view-controls"><div role="group" aria-label="作品の表示形式"><button type="button" className="ghost-button" aria-pressed={catalogueView==='covers'} onClick={()=>setCatalogueView('covers')}>表紙付き</button><button type="button" className="ghost-button" aria-pressed={catalogueView==='list'} onClick={()=>setCatalogueView('list')}>タイトル一覧</button></div><small>第1巻の書影を優先し、取得できない場合は同じ作品の別巻を表示します。書影提供：<a href="https://books.google.com/" target="_blank" rel="noopener noreferrer">Google Books</a>。取得できない場合は代替表示。通信量を抑えるため、1ページにつき最大60作品を順次取得します。</small></div>
             <div className="catalogue-result-summary">
               <strong>{filteredCatalogueWorks.length}作品</strong>
               <span>条件に一致</span>

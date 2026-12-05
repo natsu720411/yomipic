@@ -128,6 +128,25 @@ function candidateScore(item, title, type = 'manga') {
   return score
 }
 
+// First-volume ISBNs checked against publisher catalogs.
+const firstVolumeISBN = {
+  "ONE PIECE": "9784088725093",
+  "ハイキュー!!": "9784088704531",
+  "鬼滅の刃": "9784088807232",
+  "呪術廻戦": "9784088815169",
+  "僕のヒーローアカデミア": "9784088802640",
+  "SPY×FAMILY": "9784088820118",
+  "恋に無駄口": "9784592223214"
+}
+function isFirstVolume(info) {
+  const t=String(info.title||'').normalize('NFKC')
+  return /(?:第\s*1\s*巻|1\s*巻|\(\s*1\s*\)|\s1)\s*$/u.test(t)
+}
+function allowedCoverImage(info) {
+  const raw=rawGoogleImage(info)
+  if(!raw)return ''
+  try{const u=new URL(raw.replace(/^http:/,'https:'));return u.protocol==='https:'&&/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(u.hostname)?u.href:''}catch{return ''}
+}
 function titleSearchVariants(title) {
   const values = [String(title || '').trim()]
   const japanesePrefix = String(title || '').match(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々〆ヵヶー・\s]+/u)?.[0]?.trim()
@@ -180,21 +199,39 @@ export default async function handler(req, res) {
       if (!q || q.length > 200 || type !== 'manga') return res.status(400).json({error:'漫画の作品名を指定してください'})
       const exact = mangaCatalog.find(work => work.title === q)
       if (!exact) return res.status(404).json({error:'登録作品ではありません'})
-      const params = new URLSearchParams({q:'intitle:"'+exact.title.replace(/"/g,'')+'"',langRestrict:'ja',printType:'books',maxResults:'20',key:apiKey})
-      const response = await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString(),{signal:AbortSignal.timeout(8000)})
-      if (!response.ok) return res.status(response.status===429?429:502).json({error:'書影情報を取得できませんでした'})
-      const data = await response.json()
-      const candidates=(data.items||[]).filter(item=>{
-        const info=item.volumeInfo||{}
-        const categories=(info.categories||[]).join(' ')
-        const image=rawGoogleImage(info)
-        if (!matchesSeries(item,exact.title)||!image||!/comic|manga|graphic novel|漫画/i.test(categories)) return false
-        if (info.language && info.language!=='ja') return false
-        try {const url=new URL(image.replace(/^http:/,'https:'));return url.protocol==='https:'&&/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname)}catch{return false}
-      }).sort((a,b)=>candidateScore(b,exact.title,'manga')-candidateScore(a,exact.title,'manga'))
-      const item=candidates[0]
-      res.setHeader('Cache-Control',item?'public, max-age=3600, s-maxage=21600':'public, max-age=300, s-maxage=3600')
-      return res.status(200).json({title:exact.title,cover:item?{image:rawGoogleImage(item.volumeInfo).replace(/^http:/,'https:'),editionTitle:item.volumeInfo.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(item.id)}:null,source:'Google Books'})
+      const isbn=firstVolumeISBN[exact.title]
+      const cleanTitle=exact.title.replace(/"/g,'')
+      const queries=isbn?['isbn:'+isbn,'intitle:"'+cleanTitle+'"']:['intitle:"'+cleanTitle+'" 1 漫画','intitle:"'+cleanTitle+'"']
+      let picked=[]
+      let successful=0
+      let failureStatus=502
+      for(const query of queries){
+        const params=new URLSearchParams({q:query,langRestrict:'ja',printType:'books',maxResults:'20',key:apiKey})
+        let response
+        try{response=await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString(),{signal:AbortSignal.timeout(4500)})}catch{continue}
+        if(response.status===429||response.status===403){failureStatus=429;break}
+        if(!response.ok)continue
+        successful++
+        const data=await response.json()
+        for(const item of data.items||[]){
+          const info=item.volumeInfo||{}
+          const cats=(info.categories||[]).join(' ')
+          const isbnMatch=Boolean(isbn&&(info.industryIdentifiers||[]).some(v=>String(v.identifier||'').replace(/-/g,'')===isbn))
+          const comic=info.comicsContent===true||/comic|manga|graphic novel|漫画/i.test(cats)
+          if(!isbnMatch&&(!matchesSeries(item,exact.title)||!comic))continue
+          if(info.language&&info.language!=='ja')continue
+          if(!allowedCoverImage(info))continue
+          if(!picked.some(p=>p.item.id===item.id))picked.push({item,isbnMatch,first:isbnMatch||isFirstVolume(info)})
+        }
+        if(picked.some(p=>p.first))break
+      }
+      if(!successful&&!picked.length)return res.status(failureStatus).json({error:'書影情報を取得できませんでした'})
+      if(failureStatus===429&&!picked.length)return res.status(429).json({error:'書影取得の利用上限に達しました'})
+      picked.sort((a,b)=>Number(b.isbnMatch)-Number(a.isbnMatch)||Number(b.first)-Number(a.first)||candidateScore(b.item,exact.title,'manga')-candidateScore(a.item,exact.title,'manga'))
+      const best=picked[0]
+      const cover=best?{image:allowedCoverImage(best.item.volumeInfo),alternates:[...new Set(picked.slice(1,5).map(p=>allowedCoverImage(p.item.volumeInfo)))],editionTitle:best.item.volumeInfo.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(best.item.id),firstVolume:best.first}:null
+      res.setHeader('Cache-Control',cover?'public, max-age=3600, s-maxage=21600':'public, max-age=300, s-maxage=3600')
+      return res.status(200).json({title:exact.title,cover,source:'Google Books'})
     }
     if (req.query.mode === 'recent') {
       const params = new URLSearchParams({q:'subject:comics manga',orderBy:'newest',langRestrict:'ja',printType:'books',maxResults:'40',key:apiKey})
