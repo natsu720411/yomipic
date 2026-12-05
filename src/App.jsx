@@ -807,9 +807,13 @@ export default function App() {
     return filtered
   }, [completedVolumeFilter, completedGenreFilter, completedSort])
 
-  const catalogueWorks = useMemo(() => mangaCatalog.map((work, index) => {
-    const completed = completedMangaPicks.find((item) => seriesKey('manga', item.title) === seriesKey('manga', work.title))
-    const popular = popularSeries.find((item) => item.type === 'manga' && seriesKey('manga', item.title) === seriesKey('manga', work.title))
+  const catalogueWorks = useMemo(() => {
+    const completedByKey = new Map(completedMangaPicks.map(work => [seriesKey('manga',work.title),work]))
+    const popularByKey = new Map(popularSeries.filter(work => work.type === 'manga').map(work => [seriesKey('manga',work.title),work]))
+    return mangaCatalog.map((work, index) => {
+    const key = seriesKey('manga',work.title)
+    const completed = completedByKey.get(key)
+    const popular = popularByKey.get(key)
     const volumeCount = completedVolumeCount(completed || {})
     return {
       ...work,
@@ -822,8 +826,9 @@ export default function App() {
       completed: Boolean(completed),
       note: completed?.note || `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`,
       catalogIndex: index,
+      searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || ''} ${work.category}`),
     }
-  }), [])
+  }) }, [])
 
   const similarWorks = useMemo(() => {
     const seed = catalogueWorks.find((work) => work.title === similarTitle)
@@ -833,9 +838,10 @@ export default function App() {
 
   const filteredCatalogueWorks = useMemo(() => {
     const term = normalizeSearchText(catalogueQuery)
+    const selectedTitles = catalogueGroup === 'all' ? null : new Set([...mangaCatalogGroups, ...mangaDiscoveryThemes].find(g => g.slug === catalogueGroup)?.titles || [])
     let rows = catalogueWorks.filter((work) => {
-      if (term && !normalizeSearchText(`${work.title} ${work.author || ''} ${work.category}`).includes(term)) return false
-      if (catalogueGroup !== 'all' && ![...mangaCatalogGroups, ...mangaDiscoveryThemes].find(g => g.slug === catalogueGroup)?.titles.includes(work.title)) return false
+      if (term && !work.searchText.includes(term)) return false
+      if (selectedTitles && !selectedTitles.has(work.title)) return false
       if (catalogueStatus === 'completed' && !work.completed) return false
       if (catalogueStatus === 'other' && work.completed) return false
       if (catalogueLength === 'short' && !(work.volumeCount > 0 && work.volumeCount <= 10)) return false
@@ -1278,23 +1284,31 @@ export default function App() {
 
     const seen = new Set(signals.map((work) => seriesKey(work.type, work.title)))
     const categoryCounts = new Map()
+    const themeCounts = new Map()
+    const catalogByKey = new Map(catalogueWorks.map(work => [seriesKey('manga',work.title),work]))
+    const signalKeys = new Set()
 
     for (const signal of signals) {
       if (signal.type !== 'manga') continue
-      const known = catalogueWorks.find((work) => seriesKey('manga', work.title) === seriesKey('manga', signal.title))
+      const key = seriesKey('manga',signal.title)
+      if (signalKeys.has(key)) continue
+      signalKeys.add(key)
+      const known = catalogByKey.get(key)
       const category = known?.category || signal.genre || ''
-      if (category) categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1)
+      const weight = readingProgress[key]?.favorite ? 3 : 1
+      if (category) categoryCounts.set(category, (categoryCounts.get(category) || 0) + weight)
+      if (known) for (const theme of mangaDiscoveryThemes) if (theme.titles.includes(known.title)) themeCounts.set(theme.slug,(themeCounts.get(theme.slug)||0)+weight)
     }
 
     return catalogueWorks
       .filter((work) => !seen.has(seriesKey('manga', work.title)))
       .map((work) => ({
         ...work,
-        personalScore: (categoryCounts.get(work.category) || 0) * 24 + Math.max(0, 22 - work.catalogIndex * 0.02) + (work.completed ? 3 : 0),
+        personalScore: (categoryCounts.get(work.category) || 0) * 24 + mangaDiscoveryThemes.reduce((sum,theme) => sum + (theme.titles.includes(work.title) ? (themeCounts.get(theme.slug)||0)*12 : 0),0) + Math.max(0, 5 - work.catalogIndex * 0.005) + (work.completed ? 3 : 0),
       }))
       .sort((a, b) => b.personalScore - a.personalScore)
       .slice(0, 6)
-  }, [recentViews, readWorks, bookshelfWorks, catalogueWorks])
+  }, [recentViews, readWorks, bookshelfWorks, catalogueWorks, readingProgress])
 
   const detailDbId = detailWork ? (detailWork.dbId || dbWorkId(detailWork)) : ''
   const detailSeriesKey = detailWork ? seriesKey(detailWork.type, detailWork.seriesTitle || detailWork.title) : ''
@@ -1788,6 +1802,38 @@ export default function App() {
         }
       }
     }
+  }
+
+  const saveDiagnosisImage = async () => {
+    if (!diagnosisRecommendations.length) return
+    try {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1080; canvas.height = 1080
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw Error('Canvas unavailable')
+      ctx.fillStyle = '#faf5ff'; ctx.fillRect(0,0,1080,1080)
+      ctx.fillStyle = '#6d28d9'; ctx.fillRect(0,0,1080,220)
+      ctx.font = 'bold 56px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('ヨミピク 漫画診断',64,100)
+      ctx.font = '32px sans-serif'; ctx.fillText('今のあなたにおすすめの3作品',64,165)
+      diagnosisRecommendations.slice(0,3).forEach((work,index) => {
+        const y=260+index*225
+        ctx.fillStyle='#ffffff'; ctx.fillRect(48,y,984,190)
+        ctx.fillStyle='#6d28d9'; ctx.font='bold 42px sans-serif'; ctx.fillText(String(index+1),76,y+65)
+        ctx.fillStyle='#211b2a'; ctx.font='bold 36px sans-serif'
+        const chars=Array.from(work.title); let lines=[], line=''
+        for(const char of chars){if(ctx.measureText(line+char).width>820&&line){lines.push(line);line=''}line+=char}
+        if(line) lines.push(line)
+        const visible=lines.slice(0,2); if(lines.length>2) visible[1]=Array.from(visible[1]).slice(0,-1).join('')+'…'
+        visible.forEach((s,i)=>ctx.fillText(s,145,y+60+i*46))
+        ctx.fillStyle='#625b6c';ctx.font='26px sans-serif';ctx.fillText(work.category || '漫画',145,y+158)
+      })
+      ctx.fillStyle='#6d28d9';ctx.font='28px sans-serif';ctx.fillText('yomipic.vercel.app  ｜  無料漫画診断',64,1015)
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+      if(!blob) throw Error('Image unavailable')
+      const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='yomipic-diagnosis.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+      setDiagnosisShareStatus('診断画像を保存しました')
+      trackEvent('yomipic_diagnosis_image_save')
+    } catch { setDiagnosisShareStatus('画像を作成できませんでした') }
   }
 
   const toggleLocalSave = (work, forceSaved = null) => {
@@ -2483,6 +2529,7 @@ export default function App() {
                   </div>
                   <div className="diagnosis-share-wrap">
                     <button type="button" onClick={shareDiagnosis}><Share2 size={14} /> 診断結果を共有</button>
+                    <button type="button" onClick={saveDiagnosisImage}>診断画像を保存</button>
                     {diagnosisShareStatus && <small>{diagnosisShareStatus}</small>}
                   </div>
                 </div>
@@ -2524,7 +2571,7 @@ export default function App() {
               <div>
                 <span className="section-kicker">FOR YOU</span>
                 <h2>あなた向けの次の漫画。</h2>
-                <p>「読みたい」「読んだ」「最近見た」の傾向から、この端末だけでおすすめを選んでいます。</p>
+                <p>「読みたい」「読んだ」「最近見た」「お気に入り」のジャンル・テーマから、この端末だけでおすすめを選んでいます。</p>
               </div>
             </div>
             <div className="personal-home-grid">
@@ -3135,6 +3182,12 @@ export default function App() {
             <div className="bookshelf-count"><BookmarkCheck size={17} /> {bookshelfWorks.length}冊</div>
           </div>
 
+          <div className="detail-facts" aria-label="この端末の読書統計" style={{display:'flex',flexWrap:'wrap',gap:12,margin:'0 0 16px'}}>
+            <span>読みたい {bookshelfWorks.length}作品</span>
+            <span>読んだ {readWorks.length}作品</span>
+            <span>お気に入り {bookshelfWorks.filter(work => readingProgress[seriesKey(work.type,work.title)]?.favorite).length}作品</span>
+            <span>記録した巻数 {bookshelfWorks.filter(work => work.type === 'manga').reduce((sum,work)=>sum+(Number(readingProgress[seriesKey(work.type,work.title)]?.volumes)||0),0)}巻</span>
+          </div>
           {bookshelfWorks.length ? (
             <div className="bookshelf-grid">
               {bookshelfWorks.map((work) => (
