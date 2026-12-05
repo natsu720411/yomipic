@@ -173,6 +173,10 @@ function staticSeoPages() {
 
       const baseHtml = fs.readFileSync(indexPath, 'utf8')
 
+      const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
+      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>次に読む漫画を30秒で探す｜ヨミピク</h1><p>${mangaCatalog.length}作品・${slugs.length}種類のジャンルとテーマから漫画を探せます。完結漫画、巻数別の特集、無料の3問診断で次に読む作品を選べます。</p><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
+      fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
+      const indexedSeries = new Set(seriesPages.map(page=>page.path))
       for (const page of seoPages) {
         const url = `https://yomipic.vercel.app/${page.path}`
         const items = staticSeoItems[page.path] || []
@@ -256,7 +260,7 @@ function staticSeoPages() {
             ? 'この作品とあわせて探す'
             : 'この特集で紹介している作品'
         const itemList = items.length
-          ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => `<li><strong>${escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`).join('')}</ol></section>`
+          ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => `<li><strong>${indexedSeries.has(`series/${pageType(page)}/${title}`) ? `<a href="/series/${pageType(page)}/${encodeURIComponent(title)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`).join('')}</ol></section>`
           : ''
         const related = relatedLinks(page)
           .map(([href, label]) => `<a href="${href}" style="display:inline-block;color:#6d28d9;font-weight:700;margin:0 14px 10px 0">${escapeHtml(label)}</a>`)
