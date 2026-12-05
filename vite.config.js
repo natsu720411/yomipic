@@ -345,6 +345,23 @@ function staticSeoPages() {
         fs.mkdirSync(outputDir, { recursive: true })
         fs.writeFileSync(path.join(outputDir, 'index.html'), html)
       }
+      // Build-time checks: all generated landing pages must have unique canonical URLs and a usable HTML fallback.
+      const auditPaths = ['', ...seoPages.map(page=>page.path)]
+      const auditIssues = []
+      for(const pathname of new Set(auditPaths)){
+        const file = path.join(dist,pathname,'index.html')
+        if(!fs.existsSync(file)){auditIssues.push('Missing page: '+pathname);continue}
+        const html=fs.readFileSync(file,'utf8')
+        if(!/<title>[^<]+<\/title>/.test(html))auditIssues.push('Missing title: '+pathname)
+        if(!/<meta\s+name="description"/i.test(html))auditIssues.push('Missing description: '+pathname)
+        if(!/<link\s+rel="canonical"/i.test(html))auditIssues.push('Missing canonical: '+pathname)
+        if(!/<h1[\s>]/i.test(html))auditIssues.push('Missing heading: '+pathname)
+        if(html.includes('<div id="root"></div>'))auditIssues.push('Empty HTML fallback: '+pathname)
+      }
+      if(new Set(auditPaths).size!==auditPaths.length)auditIssues.push('Duplicate SEO page paths')
+      console.info('[SEO audit] '+auditPaths.length+' pages; '+auditIssues.length+' issues')
+      if(auditIssues.length)throw Error(auditIssues.join('; '))
+
     },
   }
 }
