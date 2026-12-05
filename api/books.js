@@ -174,6 +174,24 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.query.mode === 'recent') {
+      const params = new URLSearchParams({q:'subject:comics manga',orderBy:'newest',langRestrict:'ja',printType:'books',maxResults:'40',key:apiKey})
+      const response = await fetch('https://www.googleapis.com/books/v1/volumes?' + params.toString(), {signal:AbortSignal.timeout(12000)})
+      const data = await response.json()
+      if (!response.ok) return res.status(502).json({error:'新着書籍情報を取得できませんでした'})
+      const today = new Date().toISOString().slice(0,10)
+      const lower = new Date(Date.now()-90*86400000).toISOString().slice(0,10)
+      const seen = new Set()
+      const items = (data.items || []).filter(item => {
+        const info = item.volumeInfo || {}
+        const date = String(info.publishedDate || '')
+        const cats = (info.categories || []).join(' ')
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < lower || date > today || info.language !== 'ja' || !/comic|manga|漫画/i.test(cats) || !info.title || seen.has(info.title)) return false
+        seen.add(info.title); return true
+      }).map(normalize).sort((a,b)=>b.publishedDate.localeCompare(a.publishedDate)).slice(0,16)
+      res.setHeader('Cache-Control','s-maxage=21600, stale-while-revalidate=86400')
+      return res.status(200).json({items,source:'Google Books',updatedAt:new Date().toISOString()})
+    }
     if (volumeId) {
       const response = await fetch(
         `https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(volumeId)}?key=${encodeURIComponent(apiKey)}`
