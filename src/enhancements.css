@@ -180,3 +180,13 @@ body[data-yomipic-route="ranking"] #ranking .work-card:has(.rank-30) .tagline {
   .legal-main { padding: 48px 16px 70px; }
   .legal-footer { padding: 24px 16px; flex-direction: column; }
 }
+
+/* Touch-friendly additions for local bookshelf tools and discovery */
+.bookshelf-transfer,.random-manga-picker{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.bookshelf-transfer .ghost-button,.random-manga-picker .ghost-button,#new-editions .ghost-button{min-height:44px;padding:10px 14px;white-space:normal}
+.bookshelf-transfer label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer;max-width:100%}
+.bookshelf-transfer input[type=file]{max-width:100%;font-size:13px;min-height:40px}
+.bookshelf-transfer small{flex-basis:100%;overflow-wrap:anywhere}
+.random-manga-picker a{min-width:0;overflow-wrap:anywhere}
+#new-editions .personal-home-grid{margin-top:16px}
+@media(max-width:600px){.bookshelf-transfer,.random-manga-picker{align-items:stretch;flex-direction:column}.bookshelf-transfer .ghost-button,.random-manga-picker .ghost-button,#new-editions .ghost-button{width:100%;box-sizing:border-box;justify-content:center}.bookshelf-transfer input[type=file]{width:100%}.catalogue-filter-panel select,.catalogue-filter-panel input{min-width:0;max-width:100%;font-size:16px;min-height:44px}.detail-guide-links a{display:inline-flex;align-items:center;min-height:44px}.diagnosis-share-wrap button{min-height:44px}.bookshelf-body label{display:flex;gap:8px;align-items:center;min-height:44px}}
