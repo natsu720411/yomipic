@@ -681,6 +681,10 @@ export default function App() {
   const [recentEditionStatus, setRecentEditionStatus] = useState('idle')
   const [backupStatus, setBackupStatus] = useState('')
   const [randomWork, setRandomWork] = useState(null)
+  const [readingGoal, setReadingGoal] = useState(() => {try{return Math.max(1,Math.min(100,Number(localStorage.getItem('yomipic-month-goal'))||5))}catch{return 5}})
+  const [readingDates, setReadingDates] = useState(() => {try{const value=JSON.parse(localStorage.getItem('yomipic-read-dates')||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}})
+  const [favoriteOrder,setFavoriteOrder] = useState('saved')
+  useEffect(()=>{try{localStorage.setItem('yomipic-month-goal',String(readingGoal));localStorage.setItem('yomipic-read-dates',JSON.stringify(readingDates))}catch{}},[readingGoal,readingDates])
   const [recentViews, setRecentViews] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('yomipic-recent-views') || '[]')
@@ -875,6 +879,9 @@ export default function App() {
       hot: /スポーツ|バトル|冒険|歴史|メカ/,
       funny: /コメディ|日常|ギャグ|ラブコメ/,
       fantasy: /ファンタジー|異世界|冒険|魔法/,
+      healing: /日常|癒|グルメ/,
+      horror: /ホラー|怪異|サスペンス/,
+      learning: /医療|仕事|歴史|音楽|芸術|SF/,
       emotional: /青春|人間ドラマ|音楽|芸術|少女|女性|日常|癒/,
       romance: /恋愛|ラブコメ|少女|女性/,
       mystery: /サスペンス|ミステリー|SF|頭脳|ホラー|怪異/,
@@ -891,12 +898,14 @@ export default function App() {
         if (diagnosisAnswers.pace === 'binge' && /バトル|冒険|ミステリー|サスペンス|頭脳|ホラー/.test(work.category)) score += 14
         if (diagnosisAnswers.pace === 'deep' && /歴史|人間ドラマ|SF|青年|医療|仕事|芸術/.test(work.category)) score += 14
         if (diagnosisAnswers.pace === 'easy' && /コメディ|日常|癒|恋愛|ラブコメ|グルメ/.test(work.category)) score += 14
-        if (work.completed) score += 4
+        if (work.completed) score += diagnosisAnswers.pace === 'finished' ? 40 : 4
+        if (diagnosisAnswers.pace === 'finished' && !work.completed) score -= 20
+        if (readSeriesKeys.has(seriesKey('manga',work.title))) score -= 100
         return { ...work, diagnosisScore: score, diagnosisReason: [moodMatch?.test(work.category) ? '気分に合うジャンル' : '', (diagnosisAnswers.length === 'short' && count > 0 && count <= 10) || (diagnosisAnswers.length === 'medium' && count >= 11 && count <= 20) || (diagnosisAnswers.length === 'long' && count >= 21) ? '希望の巻数に一致' : '', !count ? '巻数未確認' : ''].filter(Boolean).join('・') || '登録作品からの候補' }
       })
       .sort((a, b) => b.diagnosisScore - a.diagnosisScore)
       .slice(0, 3)
-  }, [diagnosisAnswers, diagnosisReady, catalogueWorks])
+  }, [diagnosisAnswers, diagnosisReady, catalogueWorks, readSeriesKeys])
 
   const compareWorks = useMemo(
     () => compareTitles.map((title) => completedMangaPicks.find((work) => work.title === title)).filter(Boolean),
@@ -2010,6 +2019,7 @@ export default function App() {
       : [snapshot, ...prev.filter((item) => seriesKey(item.type, item.title) !== key)].slice(0, 200)
     )
 
+    setReadingDates(prev=>{const next={...prev};if(isRead)delete next[key];else{const now=new Date();next[key]=String(now.getFullYear())+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')}return next})
     trackEvent(isRead ? 'yomipic_unread' : 'yomipic_read', {
       content_type: snapshot.type,
       item_name: snapshot.title,
@@ -2526,6 +2536,9 @@ export default function App() {
                     ['mystery', '🧠 謎・伏線を楽しみたい'],
                     ['funny', '😂 笑いたい'],
                     ['fantasy', '✨ 異世界に浸りたい'],
+                    ['healing','🌿 癒やされたい'],
+                    ['horror','👻 ゾクッとしたい'],
+                    ['learning','💡 知識を深めたい'],
                   ].map(([value, label]) => (
                     <button key={value} type="button" className={diagnosisAnswers.mood === value ? 'active' : ''} onClick={() => setDiagnosisAnswers((prev) => ({ ...prev, mood: value }))}>{label}</button>
                   ))}
@@ -2539,6 +2552,7 @@ export default function App() {
                     ['short', '⚡ 10巻以内'],
                     ['medium', '📚 11〜20巻'],
                     ['long', '🌙 21巻以上でもOK'],
+                    ['any','巻数は気にしない'],
                   ].map(([value, label]) => (
                     <button key={value} type="button" className={diagnosisAnswers.length === value ? 'active' : ''} onClick={() => setDiagnosisAnswers((prev) => ({ ...prev, length: value }))}>{label}</button>
                   ))}
@@ -2552,6 +2566,7 @@ export default function App() {
                     ['binge', '🚀 一気読みしたい'],
                     ['deep', '☕ じっくり浸りたい'],
                     ['easy', '🌿 気軽に読みたい'],
+                    ['finished','✅ 完結作品が読みたい'],
                   ].map(([value, label]) => (
                     <button key={value} type="button" className={diagnosisAnswers.pace === value ? 'active' : ''} onClick={() => setDiagnosisAnswers((prev) => ({ ...prev, pace: value }))}>{label}</button>
                   ))}
@@ -3242,9 +3257,10 @@ export default function App() {
             <span>お気に入り {bookshelfWorks.filter(work => readingProgress[seriesKey(work.type,work.title)]?.favorite).length}作品</span>
             <span>記録した巻数 {bookshelfWorks.filter(work => work.type === 'manga').reduce((sum,work)=>sum+(Number(readingProgress[seriesKey(work.type,work.title)]?.volumes)||0),0)}巻</span>
           </div>
+          {bookshelfWorks.length > 0 && <label>並び順 <select value={favoriteOrder} onChange={e=>setFavoriteOrder(e.target.value)}><option value="saved">登録順</option><option value="favorite">お気に入り優先</option><option value="volumes">読んだ巻数が多い順</option></select></label>}
           {bookshelfWorks.length ? (
             <div className="bookshelf-grid">
-              {bookshelfWorks.map((work) => (
+              {[...bookshelfWorks].sort((a,b)=>{const x=readingProgress[seriesKey(a.type,a.title)]||{},y=readingProgress[seriesKey(b.type,b.title)]||{};return favoriteOrder==='favorite'?Number(Boolean(y.favorite))-Number(Boolean(x.favorite)):favoriteOrder==='volumes'?(Number(y.volumes)||0)-(Number(x.volumes)||0):0}).map((work) => (
                 <article className="bookshelf-card" key={work.dbId}>
                   <a
                     className="bookshelf-cover"
@@ -3299,6 +3315,9 @@ export default function App() {
               <p>読み終えた漫画・小説をこの端末に記録できます。作品ページの「読んだ」から追加・解除できます。</p>
             </div>
             <div className="bookshelf-count"><BookOpen size={17} /> {readWorks.length}作品</div>
+          </div>
+          <div className="detail-guide-section reading-goal"><h3>今月の読書目標</h3><label>目標作品数 <input type="number" min="1" max="100" inputMode="numeric" value={readingGoal} onChange={e=>setReadingGoal(Math.max(1,Math.min(100,Number(e.target.value)||1)))}/></label>
+            {(()=>{const today=new Date(),month=String(today.getFullYear())+'-'+String(today.getMonth()+1).padStart(2,'0'),dates=Object.values(readingDates).filter(d=>typeof d==='string'&&d.startsWith(month)),days=new Date(today.getFullYear(),today.getMonth()+1,0).getDate();return <><p>今月の読了：{dates.length} / {readingGoal}作品</p><progress max={readingGoal} value={Math.min(dates.length,readingGoal)} aria-label="今月の読書目標の達成率"/><div className="reading-calendar" aria-label="今月の読了日">{Array.from({length:days},(_,i)=>{const day=i+1,count=dates.filter(d=>d===month+'-'+String(day).padStart(2,'0')).length;return <span key={day} className={count?'reading-day active':'reading-day'} title={day+'日：'+count+'作品'}>{day}{count>0?' ✓':''}</span>})}</div><small>この機能の追加後に「読んだ」と記録した日を集計します。</small></>})()}
           </div>
           {readWorks.length ? (
             <div className="read-library-grid">
@@ -3391,6 +3410,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="detail-guide-links"><a href="/contact?request=1">掲載してほしい漫画をリクエスト</a></div>
             <div className="random-manga-picker"><button className="ghost-button" type="button" onClick={chooseRandomWork}>🎲 条件に合う漫画をランダム提案</button>{randomWork && <a href={seriesHref(randomWork)}><strong>{randomWork.title}</strong>（{randomWork.category}）</a>}</div>
             <div className="catalogue-filter-panel">
               <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
@@ -3701,8 +3721,8 @@ export default function App() {
                       <ExternalLink size={17} /> 書籍情報
                     </a>
                   )}
-                  <a className="detail-info-link" href={`https://books.rakuten.co.jp/search?sitem=${encodeURIComponent(detailWork.title)}`} target="_blank" rel="noopener noreferrer">楽天ブックスで探す</a>
-                  <a className="detail-info-link" href={`https://www.amazon.co.jp/s?k=${encodeURIComponent(detailWork.title)}&i=stripbooks`} target="_blank" rel="noopener noreferrer">Amazonで探す</a>
+                  <a className="detail-info-link" href={`https://books.rakuten.co.jp/search?sitem=${encodeURIComponent(detailWork.title)}`} target="_blank" rel="noopener noreferrer" onClick={()=>trackEvent("yomipic_bookshop_click",{shop:"rakuten",item_name:detailWork.title})}>楽天ブックスで探す</a>
+                  <a className="detail-info-link" href={`https://www.amazon.co.jp/s?k=${encodeURIComponent(detailWork.title)}&i=stripbooks`} target="_blank" rel="noopener noreferrer" onClick={()=>trackEvent("yomipic_bookshop_click",{shop:"amazon",item_name:detailWork.title})}>Amazonで探す</a>
                   {shareStatus && <span className="share-status">{shareStatus}</span>}
                 </div>
               </div>
