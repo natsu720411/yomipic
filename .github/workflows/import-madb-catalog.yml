@@ -1,0 +1,23 @@
+name: Import MADB catalog (staging only)
+on:
+  push:
+    branches: [catalog-madb-import-2000]
+    paths:
+      - 'scripts/import-madb-catalog.py'
+      - '.github/workflows/import-madb-catalog.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 scripts/import-madb-catalog.py
+      - name: Commit data only to staging branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manga-catalog-data.js manga-catalog-madb-source.json
+          git commit -m "Import 964 MADB bibliographic manga series"
+          git push origin HEAD:catalog-madb-import-2000
