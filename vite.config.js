@@ -58,7 +58,7 @@ const seriesPages = [
 
 const legacyMangaThemeSlugs = new Set(['romance','youth','fantasy','mystery','emotional','isekai','sports','horror'])
 const catalogThemePages = [...mangaCatalogGroups, ...mangaDiscoveryThemes]
-  .filter((group) => !legacyMangaThemeSlugs.has(group.slug))
+  .filter((group) => group.slug !== 'archive-unclassified' && !legacyMangaThemeSlugs.has(group.slug))
   .map((group) => ({
     path: `theme/manga/${group.slug}`,
     title: `${group.label}おすすめ漫画｜人気・定番作品｜ヨミピク`,
@@ -70,7 +70,7 @@ const seoPages = [
   {
     path: 'ranking/manga',
     title: '漫画おすすめランキング2026｜TOP30＋注目候補100作品｜ヨミピク',
-    description: `2026年のおすすめ漫画TOP30に加え、${mangaCatalog.length}作品のカタログから31〜100位の注目候補も掲載。完結漫画や${mangaCatalogGroups.length}ジャンルから次に読む作品を探せます。`,
+    description: `2026年のおすすめ漫画TOP30に加え、${mangaCatalog.length}作品のカタログから31〜100位の注目候補も掲載。完結漫画や${mangaCatalogGroups.filter(g=>g.slug!=='archive-unclassified').length}ジャンルから次に読む作品を探せます。`,
     modified: '2026-11-24',
   },
   {
@@ -174,7 +174,7 @@ function staticSeoPages() {
       const baseHtml = fs.readFileSync(indexPath, 'utf8')
 
       const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
-      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>次に読む漫画を30秒で探す｜ヨミピク</h1><p>${mangaCatalog.length}作品・${slugs.length}種類のジャンルとテーマから漫画を探せます。完結漫画、巻数別の特集、無料の3問診断で次に読む作品を選べます。</p><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
+      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>次に読む漫画を30秒で探す｜ヨミピク</h1><p>${mangaCatalog.length}作品・${slugs.filter(s=>s!=='archive-unclassified').length}種類のジャンルとテーマから漫画を探せます。完結漫画、巻数別の特集、無料の3問診断で次に読む作品を選べます。</p><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
       const indexedSeries = new Set(seriesPages.map(page=>page.path))
       for (const page of seoPages) {

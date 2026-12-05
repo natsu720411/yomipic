@@ -2,7 +2,7 @@ import { completedMangaPicks, completedIntentGuides } from './completed-manga-da
 import { mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
 const catalogThemeItems = Object.fromEntries(
-  [...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => [
+  [...mangaCatalogGroups, ...mangaDiscoveryThemes].filter(group=>group.slug!=='archive-unclassified').map((group) => [
     `theme/manga/${group.slug}`,
     group.titles.slice(0, 30).map((title) => [title, '']),
   ])

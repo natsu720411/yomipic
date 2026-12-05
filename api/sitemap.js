@@ -60,7 +60,7 @@ const landingPages = [...new Set([
   '/theme/manga/isekai',
   '/theme/manga/sports',
   '/theme/manga/horror',
-  ...[...mangaCatalogGroups, ...mangaDiscoveryThemes].map((group) => `/theme/manga/${group.slug}`),
+  ...[...mangaCatalogGroups, ...mangaDiscoveryThemes].filter(group=>group.slug!=='archive-unclassified').map((group) => `/theme/manga/${group.slug}`),
   '/theme/novel/romance',
   '/theme/novel/youth',
   '/theme/novel/mystery',

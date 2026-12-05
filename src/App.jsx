@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from '../manga-catalog-data.js'
+import madbBibliography from '../manga-catalog-madb-source.json'
+
+const archiveSlug = 'archive-unclassified'
+const madbByTitle = new Map(madbBibliography.records.map(row => [row.title, row]))
+const classifiedGroups = mangaCatalogGroups.filter(group => group.slug !== archiveSlug)
 import {
   BookOpen,
   Search,
@@ -54,7 +59,7 @@ const discoveryTopics = [
 
 const existingMangaTopicSlugs = new Set(discoveryTopics.filter((topic) => topic.type === 'manga').map((topic) => topic.slug))
 for (const group of [...mangaCatalogGroups, ...mangaDiscoveryThemes]) {
-  if (existingMangaTopicSlugs.has(group.slug)) continue
+  if (group.slug === archiveSlug || existingMangaTopicSlugs.has(group.slug)) continue
   discoveryTopics.push({
     slug: group.slug,
     label: group.label,
@@ -324,7 +329,7 @@ function catalogDetail(type, title) {
   const curated = curatedSeriesInfo(type, title)
   const catalog = type === 'manga' ? mangaCatalog.find(work => seriesKey(type, work.title) === seriesKey(type, title)) : null
   if (!curated && !catalog) return null
-  return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'unavailable'}
+  return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || madbByTitle.get(catalog?.title)?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'unavailable'}
 }
 
 function rankingHref(type) {
@@ -873,20 +878,22 @@ export default function App() {
     const key = seriesKey('manga',work.title)
     const completed = completedByKey.get(key)
     const popular = popularByKey.get(key)
+    const bibliography = madbByTitle.get(work.title)
     const volumeCount = completedVolumeCount(completed || {})
     return {
       ...work,
       id: `catalog-${index}`,
       type: 'manga',
       genre: work.category,
-      author: completed?.author || popular?.author || '',
+      author: completed?.author || popular?.author || bibliography?.author || '',
+      bibliography,
       volumes: completed?.volumes || '',
       volumeCount,
       completed: Boolean(completed),
-      note: completed?.note || `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`,
+      note: completed?.note || (bibliography ? '公開書誌から登録した漫画シリーズです。ジャンル・完結状況は未確認です。' : `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`),
       catalogIndex: index,
-      tags: [...mangaCatalogGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.slug),
-      searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || ''} ${work.category} ${[...mangaCatalogGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.label).join(' ')}`),
+      tags: [...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.slug),
+      searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || bibliography?.author || ''} ${bibliography?.sourceTitle || ''} ${bibliography?.publisher || ''} ${work.category} ${[...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.label).join(' ')}`),
     }
   }) }, [])
 
@@ -3496,7 +3503,7 @@ export default function App() {
               <div>
                 <span className="section-kicker">MANGA CATALOG</span>
                 <h2>{mangaCatalog.length}作品から漫画を探す。</h2>
-                <p>作品名・ジャンル・完結状況・巻数で絞り込みできます。登録外の作品も上部の検索からGoogle Booksで探せます。</p>
+                <p>作品名・作者名・ジャンル・完結状況・巻数で絞り込みできます。登録外の作品も上部の検索からGoogle Booksで探せます。</p><p>書誌追加分：{madbBibliography.records.length}作品。出典：<a href="https://github.com/mediaarts-db/dataset" target="_blank" rel="noopener noreferrer">メディア芸術データベースデータセット（独立行政法人国立美術館 国立アートリサーチセンター）</a>（自由な二次利用可）。ヨミピクが選定・重複除外・タイトル整形を実施。追加分のジャンル・完結状況は未確認です。</p>
               </div>
               <button className="catalogue-toggle" type="button" onClick={() => setCatalogueExpanded((value) => !value)}>
                 {catalogueExpanded ? '表示を少なくする' : '結果をもっと見る'}
@@ -3508,7 +3515,7 @@ export default function App() {
             <div className="catalogue-filter-panel">
               <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
               {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>類似タグの多い漫画</strong><div className="manga-title-chips">{similarWorks.map(work => <a key={work.title} href={seriesHref(work)}>{work.title}（共通タグ率 {work.similarity}%）</a>)}</div><small>共通タグ数÷両作品のタグの和集合。内容全体の類似度を保証するものではありません。</small></div>}
-              <div style={{gridColumn:"1 / -1"}}><details><summary>設定・世界観・複数条件（全条件に一致）</summary><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...mangaCatalogGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
+              <div style={{gridColumn:"1 / -1"}}><details><summary>設定・世界観・複数条件（全条件に一致）</summary><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...classifiedGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
               <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="登録作品から作品名で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
                 <option value="all">全ジャンル</option>
@@ -3554,8 +3561,8 @@ export default function App() {
                     <div className="manga-catalogue-group-head">
                       <span>{group.emoji}</span>
                       <div>
-                        <a href={topicHref({ type: 'manga', slug: group.slug })}><strong>{group.label}</strong></a>
-                        <small>{group.works.length}作品 ・ ジャンルページあり</small>
+                        {group.slug === archiveSlug ? <strong>{group.label}</strong> : <a href={topicHref({ type: 'manga', slug: group.slug })}><strong>{group.label}</strong></a>}
+                        <small>{group.works.length}作品{group.slug === archiveSlug ? ' ・ 詳細タグ未分類' : ' ・ ジャンルページあり'}</small>
                       </div>
                     </div>
                     <div className="manga-title-chips">
@@ -3869,7 +3876,8 @@ export default function App() {
                 <span>完結状況：{detailCompletedInfo ? '完結（本編）' : '未確認'}</span>
               </div>
               {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
-              {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
+              {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && !detailCatalogInfo.bibliography && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
+              {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンル・巻数・完結状況は未確認です。</p></div>}
               {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}
               <p className="detail-volume-note">情報源：ヨミピク登録カタログ・完結漫画データ{detailWork.sourceId ? '・Google Books' : ''}。巻数と完結状況は確認済みの登録情報だけを表示します。</p>
             </section>}
