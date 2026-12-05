@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import handler from './api/books.js'
+process.env.GOOGLE_BOOKS_API_KEY='test-only'
+let callCount=0
+const originalFetch=globalThis.fetch
+globalThis.fetch=async()=>{callCount++;return {ok:true,json:async()=>({items:[
+{id:'unrelated',volumeInfo:{title:'別作品 1',categories:['Comics'],language:'ja',imageLinks:{thumbnail:'https://books.google.com/books/content?id=wrong'}}},
+{id:'novel',volumeInfo:{title:'鋼の錬金術師 1',categories:['Fiction'],language:'ja',imageLinks:{thumbnail:'https://books.google.com/books/content?id=novel'}}},
+{id:'correct',volumeInfo:{title:'鋼の錬金術師 1',categories:['Comics & Graphic Novels'],language:'ja',imageLinks:{thumbnail:'https://books.google.com/books/content?id=correct'}}}
+]})}}
+function res(){return {code:200,status(c){this.code=c;return this},setHeader(){},json(body){this.body=body;return this}}}
+let response=res();await handler({method:'GET',query:{mode:'cover',q:'鋼の錬金術師',type:'manga'}},response);assert.equal(response.code,200);assert.match(response.body.cover.image,/correct/);assert.equal(callCount,1)
+response=res();await handler({method:'GET',query:{mode:'cover',q:'未登録テスト作品',type:'manga'}},response);assert.equal(response.code,404);assert.equal(callCount,1);globalThis.fetch=originalFetch
+const browser=await chromium.launch({headless:true})
+try{
+const page=await browser.newPage({viewport:{width:390,height:844}})
+const errors=[];page.on('pageerror',e=>errors.push(e.message))
+let hits=0
+await page.route('**/api/**',async route=>{const url=new URL(route.request().url());if(url.searchParams.get('mode')==='cover'){hits++;const title=url.searchParams.get('q');return route.fulfill({contentType:'application/json',body:JSON.stringify({title,cover:{image:'https://books.google.com/books/content?id=test-cover',editionTitle:title+' 1',sourceUrl:'https://books.google.com/books?id=test-cover'}})})}return route.fulfill({contentType:'application/json',body:JSON.stringify({items:[],reviews:[],saved:[],works:[]})})})
+await page.route('https://books.google.com/books/content*',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="182"><rect width="128" height="182" fill="#987"/></svg>'}))
+await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'})
+const catalog=page.locator('#manga-catalogue')
+await catalog.locator('h2').waitFor({timeout:20000})
+await catalog.getByPlaceholder('作品名・作者名・出版社で絞り込み').fill('鋼の錬金術師')
+const card=catalog.locator('.catalogue-cover-card').filter({hasText:'鋼の錬金術師'}).first()
+await card.scrollIntoViewIfNeeded()
+await card.locator('img').waitFor({timeout:12000})
+await page.waitForFunction(()=>Array.from(document.querySelectorAll('.catalogue-cover-image img')).some(i=>i.naturalWidth>=20))
+await catalog.getByRole('button',{name:'タイトル一覧',exact:true}).click()
+assert.equal(await catalog.locator('.catalogue-cover-card').count(),0)
+await catalog.getByRole('button',{name:'表紙付き',exact:true}).click()
+await catalog.locator('.catalogue-cover-card').first().waitFor()
+assert.ok(hits>0&&hits<=60)
+assert.deepEqual(errors,[])
+console.log('PASS: cover API rejects wrong title and novel, lazy image, mobile grid and list toggle')
+}finally{await browser.close()}
