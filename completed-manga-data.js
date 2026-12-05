@@ -798,6 +798,106 @@ export const completedMangaPicks = [
     "volumes": "全5巻",
     "note": "短い巻数で漫画史に残る衝撃作を読みたい人に。",
     "volumeNote": "通常コミックス版"
+  },
+  {
+    "title": "カノジョも彼女",
+    "author": "ヒロユキ",
+    "category": "恋愛・ラブコメ",
+    "volumes": "全16巻",
+    "note": "高校生たちの騒がしい恋愛コメディ。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/comic/products/0000377852",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "久保さんは僕を許さない",
+    "author": "雪森寧々",
+    "category": "恋愛・学園",
+    "volumes": "全12巻",
+    "note": "高校生の距離が少しずつ縮まる青春ラブコメ。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?isbn=978-4-08-892662-9",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "よふかしのうた",
+    "author": "コトヤマ",
+    "category": "恋愛・ファンタジー",
+    "volumes": "全20巻",
+    "note": "夜の街と吸血鬼をめぐる恋愛物語。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://e-comi.shogakukan.co.jp/books/091294920000d0000000",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "水は海に向かって流れる",
+    "author": "田島列島",
+    "category": "人間ドラマ",
+    "volumes": "全3巻",
+    "note": "同居生活を通じて家族と人間関係を描く作品。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/titles/1000033779",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "なれの果ての僕ら",
+    "author": "内海八重",
+    "category": "サスペンス",
+    "volumes": "全8巻",
+    "note": "極限状況での人間の選択を描くサスペンス。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/comic/products/0000354472",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "ミタマセキュ霊ティ",
+    "author": "鳩胸つるん",
+    "category": "コメディ・怪異",
+    "volumes": "全5巻",
+    "note": "霊にまつわるギャグを楽しめるコメディ。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?jdcn=08882469882172315501",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "それでも歩は寄せてくる",
+    "author": "山本崇一朗",
+    "category": "恋愛・学園",
+    "volumes": "全17巻",
+    "note": "将棋部の先輩と後輩の恋愛を描くラブコメ。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/titles/1000034954",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "2.5次元の誘惑",
+    "author": "橋本悠",
+    "category": "青春・コメディ",
+    "volumes": "全25巻",
+    "note": "コスプレを通じた仲間との青春物語。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.shueisha.co.jp/books/items/contents.html?isbn=978-4-08-885020-7",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "ヒロインは絶望しました。",
+    "author": "千田大輔",
+    "category": "サスペンス",
+    "volumes": "全10巻",
+    "note": "異世界への転送をめぐる緊迫した物語。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/titles/1000036306",
+    "verifiedOn": "2026-12-05"
+  },
+  {
+    "title": "線は、僕を描く",
+    "author": "堀内厚徳・砥上裕將",
+    "category": "青春・芸術",
+    "volumes": "全4巻",
+    "note": "水墨画と出会った青年の成長を描く作品。",
+    "volumeNote": "出版社の刊行情報で確認",
+    "sourceUrl": "https://www.kodansha.co.jp/comic/products/0000330350",
+    "verifiedOn": "2026-12-05"
   }
 ]
 

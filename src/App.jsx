@@ -890,7 +890,7 @@ export default function App() {
       volumes: completed?.volumes || '',
       volumeCount,
       completed: Boolean(completed),
-      note: completed?.note || (bibliography ? '公開書誌から登録した漫画シリーズです。ジャンル・完結状況は未確認です。' : `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`),
+      note: completed?.note || (bibliography ? '公開書誌から登録した漫画シリーズです。ジャンルは編集分類がある場合のみ表示し、完結状況は確認済み情報に限ります。' : `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`),
       catalogIndex: index,
       tags: [...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.slug),
       searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || bibliography?.author || ''} ${bibliography?.sourceTitle || ''} ${bibliography?.publisher || ''} ${work.category} ${[...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.label).join(' ')}`),
@@ -3503,7 +3503,7 @@ export default function App() {
               <div>
                 <span className="section-kicker">MANGA CATALOG</span>
                 <h2>{mangaCatalog.length}作品から漫画を探す。</h2>
-                <p>作品名・作者名・ジャンル・完結状況・巻数で絞り込みできます。登録外の作品も上部の検索からGoogle Booksで探せます。</p><p>書誌追加分：{madbBibliography.records.length}作品。出典：<a href="https://github.com/mediaarts-db/dataset" target="_blank" rel="noopener noreferrer">メディア芸術データベースデータセット（独立行政法人国立美術館 国立アートリサーチセンター）</a>（自由な二次利用可）。ヨミピクが選定・重複除外・タイトル整形を実施。追加分のジャンル・完結状況は未確認です。</p>
+                <p>作品名・作者名・ジャンル・完結状況・巻数で絞り込みできます。登録外の作品も上部の検索からGoogle Booksで探せます。</p><p>書誌追加分：{madbBibliography.records.length}作品。出典：<a href="https://github.com/mediaarts-db/dataset" target="_blank" rel="noopener noreferrer">メディア芸術データベースデータセット（独立行政法人国立美術館 国立アートリサーチセンター）</a>（自由な二次利用可）。ヨミピクが選定・重複除外・タイトル整形を実施。追加分のうち{madbBibliography.records.filter(r=>r.editorialGenre).length}作品は編集分類済み。完結状況は出版社確認済みの情報のみ表示します。</p>
               </div>
               <button className="catalogue-toggle" type="button" onClick={() => setCatalogueExpanded((value) => !value)}>
                 {catalogueExpanded ? '表示を少なくする' : '結果をもっと見る'}
@@ -3877,7 +3877,7 @@ export default function App() {
               </div>
               {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
               {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && !detailCatalogInfo.bibliography && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
-              {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンル・巻数・完結状況は未確認です。</p></div>}
+              {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンルはヨミピク独自の編集分類です。未確認の巻数・完結状況は推定しません。</p>{detailCompletedInfo?.sourceUrl&&<p><a href={detailCompletedInfo.sourceUrl} target="_blank" rel="noopener noreferrer">出版社の完結・巻数情報を確認</a></p>}</div>}
               {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}
               <p className="detail-volume-note">情報源：ヨミピク登録カタログ・完結漫画データ{detailWork.sourceId ? '・Google Books' : ''}。巻数と完結状況は確認済みの登録情報だけを表示します。</p>
             </section>}
