@@ -99,6 +99,15 @@ if (!window.__yomipicHistoryEnhanced) {
       syncRouteMode()
       requestAnimationFrame(enhanceFooterAndReviews)
 
+      return result
+    }
+  }
+  window.addEventListener('popstate', () => {
+    syncRouteMode()
+    requestAnimationFrame(enhanceFooterAndReviews)
+  })
+}
+
 function reportWebVital(name, value) {
   if (typeof window.gtag !== 'function' || !Number.isFinite(value)) return
   window.gtag('event', 'web_vital', {
@@ -109,7 +118,8 @@ function reportWebVital(name, value) {
   })
 }
 
-if ('PerformanceObserver' in window) {
+if ('PerformanceObserver' in window && !window.__yomipicVitalsInitialized) {
+  window.__yomipicVitalsInitialized = true
   try {
     const lcpObserver = new PerformanceObserver((list) => {
       const entries = list.getEntries()
@@ -137,19 +147,11 @@ if ('PerformanceObserver' in window) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'hidden' || window.__yomipicVitalsSent) return
       window.__yomipicVitalsSent = true
-      reportWebVital('LCP', window.__yomipicLcp || 0)
-      reportWebVital('CLS', window.__yomipicCls || 0)
-      reportWebVital('INP', window.__yomipicInp || 0)
+      reportWebVital('LCP', window.__yomipicLcp)
+      reportWebVital('CLS', window.__yomipicCls)
+      reportWebVital('interaction_max_duration', window.__yomipicInp)
     })
   } catch {}
-}
-      return result
-    }
-  }
-  window.addEventListener('popstate', () => {
-    syncRouteMode()
-    requestAnimationFrame(enhanceFooterAndReviews)
-  })
 }
 
 root.replaceChildren()
@@ -161,6 +163,10 @@ ReactDOM.createRoot(root).render(
   </React.StrictMode>,
 )
 
-const observer = new MutationObserver(() => enhanceFooterAndReviews())
+let enhancementFrame = 0
+const observer = new MutationObserver(() => {
+  if (enhancementFrame) return
+  enhancementFrame = requestAnimationFrame(() => { enhancementFrame = 0; enhanceFooterAndReviews() })
+})
 observer.observe(root, { childList: true, subtree: true })
 requestAnimationFrame(enhanceFooterAndReviews)
