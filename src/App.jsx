@@ -909,18 +909,21 @@ export default function App() {
       ...mangaCatalog.map((work) => ({ type: 'manga', title: work.title, author: '', genre: work.category })),
     ]
     const seen = new Set()
-    return pool.filter((work) => {
+    return pool.filter(work => work.type === type).flatMap(work => {
       const key = seriesKey(work.type, work.title)
-      if (seen.has(key)) return false
+      if (seen.has(key)) return []
       seen.add(key)
-      const searchable = normalizeSearchText(`${work.title} ${work.author || ''}`)
-      const aliases = searchAliases
-        .filter(([aliasType,, target]) => aliasType === work.type && target === work.title)
-        .map(([, alias]) => normalizeSearchText(alias))
-      const fuzzy = term.length >= 3 && editDistance(term, work.title) <= (term.length <= 5 ? 1 : 2)
-      return searchable.includes(term) || aliases.some((alias) => alias.includes(term) || term.includes(alias)) || fuzzy
-    }).slice(0, 6)
-  }, [query])
+      const title = normalizeSearchText(work.title)
+      const author = normalizeSearchText(work.author)
+      const aliases = searchAliases.filter(([kind,, target]) => kind === work.type && target === work.title).map(([, alias]) => normalizeSearchText(alias))
+      let score = title === term || aliases.includes(term) ? 100 : title.startsWith(term) ? 80 : title.includes(term) ? 60 : author.includes(term) ? 50 : aliases.some(alias => alias.startsWith(term)) ? 40 : 0
+      if (!score && term.length >= 3 && Math.abs(title.length - term.length) <= 2) {
+        const distance = editDistance(term, title)
+        if (distance <= (term.length <= 5 ? 1 : 2)) score = 20 - distance
+      }
+      return score ? [{work, score}] : []
+    }).sort((a,b) => b.score-a.score || a.work.title.length-b.work.title.length).slice(0,6).map(row => row.work)
+  }, [query, type])
 
   useEffect(() => {
     let active = true
@@ -1341,9 +1344,10 @@ export default function App() {
       .filter((work) => seriesKey('manga', work.title) !== detailSeriesKey)
       .map((work, index) => {
         const sameGroup = current?.slug && work.slug === current.slug ? 45 : completedGenreGroup(work.category) === currentGroup ? 28 : 0
+        const sharedThemes = current ? mangaDiscoveryThemes.filter(theme => theme.titles.includes(current.title) && theme.titles.includes(work.title)).length : 0
         const count = completedVolumeCount(work)
         const lengthScore = currentCount && count ? Math.max(0, 14 - Math.abs(currentCount - count) * 0.45) : 0
-        return { ...work, type: 'manga', genre: work.category, recommendationScore: sameGroup + lengthScore + Math.max(0, 15 - index * 0.08) }
+        return { ...work, type: 'manga', genre: work.category, recommendationScore: sameGroup + sharedThemes * 35 + lengthScore + Math.max(0, 5 - index * 0.005) }
       })
       .sort((a, b) => b.recommendationScore - a.recommendationScore)
 
