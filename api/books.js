@@ -71,7 +71,7 @@ function imageCandidates(info) {
   const isbn = identifiers.find((row) => row.type === 'ISBN_13')?.identifier
     || identifiers.find((row) => row.type === 'ISBN_10')?.identifier
 
-  if (isbn && /^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`)
+  if (isbn && /^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) values.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`)
 
   return [...new Set(values.filter(Boolean))]
 }
@@ -176,6 +176,26 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.query.mode === 'cover') {
+      if (!q || q.length > 200 || type !== 'manga') return res.status(400).json({error:'漫画の作品名を指定してください'})
+      const exact = mangaCatalog.find(work => work.title === q)
+      if (!exact) return res.status(404).json({error:'登録作品ではありません'})
+      const params = new URLSearchParams({q:'intitle:"'+exact.title.replace(/"/g,'')+'"',langRestrict:'ja',printType:'books',maxResults:'20',key:apiKey})
+      const response = await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString(),{signal:AbortSignal.timeout(8000)})
+      if (!response.ok) return res.status(response.status===429?429:502).json({error:'書影情報を取得できませんでした'})
+      const data = await response.json()
+      const candidates=(data.items||[]).filter(item=>{
+        const info=item.volumeInfo||{}
+        const categories=(info.categories||[]).join(' ')
+        const image=rawGoogleImage(info)
+        if (!matchesSeries(item,exact.title)||!image||!/comic|manga|graphic novel|漫画/i.test(categories)) return false
+        if (info.language && info.language!=='ja') return false
+        try {const url=new URL(image.replace(/^http:/,'https:'));return url.protocol==='https:'&&/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname)}catch{return false}
+      }).sort((a,b)=>candidateScore(b,exact.title,'manga')-candidateScore(a,exact.title,'manga'))
+      const item=candidates[0]
+      res.setHeader('Cache-Control',item?'public, max-age=3600, s-maxage=21600':'public, max-age=300, s-maxage=3600')
+      return res.status(200).json({title:exact.title,cover:item?{image:rawGoogleImage(item.volumeInfo).replace(/^http:/,'https:'),editionTitle:item.volumeInfo.title,sourceUrl:'https://books.google.com/books?id='+encodeURIComponent(item.id)}:null,source:'Google Books'})
+    }
     if (req.query.mode === 'recent') {
       const params = new URLSearchParams({q:'subject:comics manga',orderBy:'newest',langRestrict:'ja',printType:'books',maxResults:'40',key:apiKey})
       const response = await fetch('https://www.googleapis.com/books/v1/volumes?' + params.toString(), {signal:AbortSignal.timeout(12000)})

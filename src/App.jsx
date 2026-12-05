@@ -489,6 +489,59 @@ function rowWork(row) {
   }
 }
 
+// Bounded, shared queue for visible catalog images. No automatic bulk downloads.
+const coverMemo = new Map()
+const coverQueue = []
+let coverActive = 0
+let coverRequests = 0
+let coverPaused = false
+const coverRequestLimit = 60
+function drainCoverQueue(){
+  while(coverActive<2 && coverQueue.length){
+    const job=coverQueue.shift()
+    if(coverPaused || coverRequests>=coverRequestLimit){job.resolve(null);coverMemo.delete(job.title);continue}
+    coverActive++;coverRequests++
+    fetch('/api/books?mode=cover&type=manga&q='+encodeURIComponent(job.title),{signal:AbortSignal.timeout(12000)})
+      .then(async response=>{
+        if(response.status===429||response.status===503)coverPaused=true
+        if(!response.ok)throw Error('cover unavailable')
+        const data=await response.json()
+        if(data.title!==job.title || !data.cover?.image)return null
+        const url=new URL(data.cover.image)
+        if(url.protocol!=='https:' || !/^(?:books\.google\.[a-z.]+|books\.googleusercontent\.com)$/.test(url.hostname))return null
+        return data.cover
+      }).then(job.resolve).catch(()=>{coverMemo.delete(job.title);job.resolve(null)})
+      .finally(()=>{coverActive--;drainCoverQueue()})
+  }
+}
+function requestCatalogCover(title){
+  if(coverMemo.has(title))return coverMemo.get(title)
+  if(coverPaused||coverRequests>=coverRequestLimit)return Promise.resolve(null)
+  const promise=new Promise(resolve=>coverQueue.push({title,resolve}))
+  coverMemo.set(title,promise);drainCoverQueue()
+  return promise
+}
+function CatalogCover({work}){
+  const node=useRef(null)
+  const [cover,setCover]=useState(null)
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{
+    let active=true
+    setCover(null);setFailed(false)
+    const load=()=>requestCatalogCover(work.title).then(value=>{if(active)setCover(value)})
+    if(!node.current)return
+    if(!('IntersectionObserver' in window)){load();return ()=>{active=false}}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load()}
+    },{rootMargin:'120px'})
+    observer.observe(node.current)
+    return ()=>{active=false;observer.disconnect()}
+  },[work.title])
+  const usable=cover&&!failed
+  return <div className="catalogue-cover-image" ref={node}>
+    {usable?<img src={cover.image} alt={work.title+'の書影'} title={cover.editionTitle||work.title} width="128" height="182" loading="lazy" decoding="async" onError={()=>setFailed(true)} onLoad={e=>{if(e.currentTarget.naturalWidth<20||e.currentTarget.naturalHeight<20)setFailed(true)}}/>:<div className="catalogue-cover-placeholder"><BookOpen size={23} aria-hidden="true"/><span>書影未取得</span></div>}
+  </div>
+}
 function Cover({ work, small = false, eager = false }) {
   const candidates = [...new Set([work.image, ...(Array.isArray(work.imageCandidates) ? work.imageCandidates : [])].filter(Boolean))]
   const [imageIndex, setImageIndex] = useState(0)
@@ -778,6 +831,7 @@ export default function App() {
   const [adaptationFilter,setAdaptationFilter]=useState('all')
   const [libraryTitle,setLibraryTitle]=useState('')
   const [libraryFolderFilter,setLibraryFolderFilter]=useState('')
+  const [catalogueView,setCatalogueView]=useState('covers')
   const [catalogueGroup, setCatalogueGroup] = useState('all')
   const [catalogueStatus, setCatalogueStatus] = useState('all')
   const [catalogueLength, setCatalogueLength] = useState('all')
@@ -3559,6 +3613,7 @@ export default function App() {
               </select>
             </div>
 
+            <div className="catalogue-view-controls"><div role="group" aria-label="作品の表示形式"><button type="button" className="ghost-button" aria-pressed={catalogueView==='covers'} onClick={()=>setCatalogueView('covers')}>表紙付き</button><button type="button" className="ghost-button" aria-pressed={catalogueView==='list'} onClick={()=>setCatalogueView('list')}>タイトル一覧</button></div><small>書影提供：<a href="https://books.google.com/" target="_blank" rel="noopener noreferrer">Google Books</a>。取得できない場合は代替表示。通信量を抑えるため、1ページにつき最大60作品を順次取得します。</small></div>
             <div className="catalogue-result-summary">
               <strong>{filteredCatalogueWorks.length}作品</strong>
               <span>条件に一致</span>
@@ -3585,18 +3640,20 @@ export default function App() {
                         <small>{group.works.length}作品{group.slug === archiveSlug ? ' ・ 詳細タグ未分類' : ' ・ ジャンルページあり'}</small>
                       </div>
                     </div>
-                    <div className="manga-title-chips">
+                    <div className={catalogueView==='covers'?'catalogue-cover-grid':'manga-title-chips'}>
                       {visible.map((work) => (
                         <a
                           key={`${group.slug}-${work.title}`}
                           href={seriesHref(work)}
                           onClick={(event) => {
                             event.preventDefault()
-                            searchBooks(null, work.title, 'manga')
+                            if(catalogueView==='covers')openDetail(work)
+                            else searchBooks(null, work.title, 'manga')
                           }}
+                          className={catalogueView==='covers'?'catalogue-cover-card':undefined}
                           title={work.completed ? `完結・${work.volumes}` : work.category}
                         >
-                          {work.completed ? '✅ ' : ''}{work.title}
+                          {catalogueView==='covers'?<><CatalogCover work={work}/><strong>{work.title}</strong><small>{work.completed?'完結・'+work.volumes:work.author||work.category}</small></>:<>{work.completed ? '✅ ' : ''}{work.title}</>}
                         </a>
                       ))}
                     </div>
@@ -3790,6 +3847,7 @@ export default function App() {
             <section className="detail-hero">
               <div className="detail-cover-wrap">
                 <Cover work={detailWork} eager />
+                {detailWork.image && detailWork.sourceId && <a className="cover-credit" href={'https://books.google.com/books?id='+encodeURIComponent(detailWork.sourceId)} target="_blank" rel="noopener noreferrer">書籍情報：Google Books</a>}
               </div>
 
               <div className="detail-main">
