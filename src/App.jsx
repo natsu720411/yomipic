@@ -850,6 +850,8 @@ export default function App() {
   const [catalogueExpanded, setCatalogueExpanded] = useState(false)
   const [catalogueQuery, setCatalogueQuery] = useState('')
   const [similarTitle, setSimilarTitle] = useState('')
+  const [similarSeedQuery,setSimilarSeedQuery]=useState('')
+  const [similarCompletedOnly,setSimilarCompletedOnly]=useState(false)
   const [readingProgress, setReadingProgress] = useState(() => { try { return JSON.parse(localStorage.getItem('yomipic-progress-v1') || '{}') || {} } catch { return {} } })
   useEffect(() => { try { localStorage.setItem('yomipic-progress-v1', JSON.stringify(readingProgress)) } catch {} }, [readingProgress])
   const [includedTags,setIncludedTags]=useState([])
@@ -992,16 +994,23 @@ export default function App() {
     }
   }) }, [])
 
+  const similarSeedOptions=useMemo(()=>{
+    const term=normalizeSearchText(similarSeedQuery)
+    const matches=term?catalogueWorks.filter(work=>work.searchText.includes(term)):catalogueWorks
+    const selected=catalogueWorks.find(work=>work.title===similarTitle)
+    return [...new Map([...(selected?[selected]:[]),...matches.slice(0,80)].map(work=>[work.title,work])).values()]
+  },[catalogueWorks,similarSeedQuery,similarTitle])
+  const similarTagNames=useMemo(()=>new Map([...classifiedGroups,...mangaDiscoveryThemes].map(g=>[g.slug,g.label])),[])
   const similarWorks = useMemo(() => {
     const seed = catalogueWorks.find((work) => work.title === similarTitle)
     if (!seed) return []
-    return catalogueWorks.filter(work=>work.title!==seed.title).map(work=>{
+    return catalogueWorks.filter(work=>work.title!==seed.title&&(!similarCompletedOnly||work.completed)).map(work=>{
       const shared=work.tags.filter(tag=>seed.tags.includes(tag))
       const union=new Set([...work.tags,...seed.tags]).size
       const similarity=Math.round(100*shared.length/Math.max(1,union))
       return {...work,similarity,shared}
     }).filter(work=>work.similarity>0).sort((a,b)=>b.similarity-a.similarity||b.shared.length-a.shared.length||a.title.localeCompare(b.title,'ja')).slice(0,8)
-  }, [catalogueWorks, similarTitle])
+  }, [catalogueWorks, similarTitle, similarCompletedOnly])
 
   const filteredCatalogueWorks = useMemo(() => {
     const term = normalizeSearchText(catalogueQuery)
@@ -3613,8 +3622,8 @@ export default function App() {
             <div className="detail-guide-links"><a href="/contact?request=1">掲載してほしい漫画をリクエスト</a></div>
             <div className="random-manga-picker"><button className="ghost-button" type="button" onClick={chooseRandomWork}>🎲 条件に合う漫画をランダム提案</button>{randomWork && <a href={seriesHref(randomWork)}><strong>{randomWork.title}</strong>（{randomWork.category}）</a>}</div>
             <div className="catalogue-filter-panel">
-              <label>好きな漫画から探す <select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e) => setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{catalogueWorks.map(work => <option key={work.title} value={work.title}>{work.title}</option>)}</select></label>
-              {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>類似タグの多い漫画</strong><div className="manga-title-chips">{similarWorks.map(work => <a key={work.title} href={seriesHref(work)}>{work.title}（共通タグ率 {work.similarity}%）</a>)}</div><small>共通タグ数÷両作品のタグの和集合。内容全体の類似度を保証するものではありません。</small></div>}
+              <div style={{gridColumn:"1 / -1"}}><label>好きな漫画から探す（作品名・作者名で候補検索）<input type="search" value={similarSeedQuery} onChange={e=>setSimilarSeedQuery(e.target.value)} placeholder="好きな作品を検索"/></label><label>基準作品<select aria-label="似た漫画の基準作品" value={similarTitle} onChange={(e)=>setSimilarTitle(e.target.value)}><option value="">作品を選ぶ</option>{similarSeedOptions.map(work=><option key={work.title} value={work.title}>{work.title}</option>)}</select></label><small>候補は最大80件（選択中の作品は保持）。見つからない場合は検索語を入力してください。</small><label><input type="checkbox" checked={similarCompletedOnly} onChange={e=>setSimilarCompletedOnly(e.target.checked)}/> 完結確認済み作品だけを提案する</label></div>
+              {similarTitle && <div style={{gridColumn:"1 / -1"}}><strong>類似タグの多い漫画</strong><div className="manga-title-chips">{similarWorks.map(work=><a key={work.title} href={seriesHref(work)}>{work.title}（共通タグ率 {work.similarity}%）<small style={{display:'block'}}>共通：{work.shared.map(tag=>similarTagNames.get(tag)||tag).join('・')}</small></a>)}{!similarWorks.length&&<p>条件に合う共通タグのある作品が見つかりません。完結条件を外すか、別の基準作品を選んでください。</p>}</div><small>共通タグ数÷両作品のタグの和集合。内容全体の類似度を保証するものではありません。</small></div>}
               <div style={{gridColumn:"1 / -1"}}><details><summary>設定・世界観・複数条件（全条件に一致）</summary><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...classifiedGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できないため、除外条件を選択した場合は表示しません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
               <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="作品名・作者名・出版社で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">
