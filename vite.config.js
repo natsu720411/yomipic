@@ -178,7 +178,7 @@ function staticSeoPages() {
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
       const indexedSeries = new Set(seriesPages.map(page=>page.path))
       for (const page of seoPages) {
-        const url = `https://yomipic.vercel.app/${page.path}`
+        const url = `https://yomipic.vercel.app/${page.path.split("/").map(encodeURIComponent).join("/")}`
         const items = staticSeoItems[page.path] || []
         const breadcrumbLabel = page.title.replace(/｜ヨミピク$/, '')
         const jsonLd = [
