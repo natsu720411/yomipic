@@ -348,13 +348,18 @@ function staticSeoPages() {
       // Build-time checks: all generated landing pages must have unique canonical URLs and a usable HTML fallback.
       const auditPaths = ['', ...seoPages.map(page=>page.path)]
       const auditIssues = []
+      const canonicalUrls = new Set()
       for(const pathname of new Set(auditPaths)){
         const file = path.join(dist,pathname,'index.html')
         if(!fs.existsSync(file)){auditIssues.push('Missing page: '+pathname);continue}
         const html=fs.readFileSync(file,'utf8')
         if(!/<title>[^<]+<\/title>/.test(html))auditIssues.push('Missing title: '+pathname)
         if(!/<meta\s+name="description"/i.test(html))auditIssues.push('Missing description: '+pathname)
-        if(!/<link\s+rel="canonical"/i.test(html))auditIssues.push('Missing canonical: '+pathname)
+        const canonicalTags = [...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"[^>]*>/gi)]
+        const expectedCanonical = 'https://yomipic.vercel.app/' + pathname.split('/').map(encodeURIComponent).join('/')
+        if(canonicalTags.length !== 1 || canonicalTags[0]?.[1] !== expectedCanonical) auditIssues.push('Incorrect canonical: '+pathname)
+        else if(canonicalUrls.has(canonicalTags[0][1])) auditIssues.push('Duplicate canonical: '+pathname)
+        else canonicalUrls.add(canonicalTags[0][1])
         if(!/<h1[\s>]/i.test(html))auditIssues.push('Missing heading: '+pathname)
         if(html.includes('<div id="root"></div>'))auditIssues.push('Empty HTML fallback: '+pathname)
       }
