@@ -11,11 +11,12 @@ function xmlEscape(value) {
 }
 
 const STATIC_LASTMOD = '2026-10-06'
-const HOME_LASTMOD = '2026-12-05'
+const HOME_LASTMOD = '2026-12-27'
 const landingLastmod = (path) => {
   if (path === '/ranking/manga') return '2026-11-24'
   if (path === '/guide/manga/completed') return '2026-12-02'
   if (path.startsWith('/guide/manga/completed-')) return '2026-12-02'
+  if (mangaDiscoveryThemes.some(g=>g.combinedFrom && path==='/theme/manga/'+g.slug)) return '2026-12-27'
   if (path.startsWith('/theme/manga/')) return '2026-12-05'
   return STATIC_LASTMOD
 }

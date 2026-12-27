@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yomipic-v4'
+const CACHE_NAME = 'yomipic-v5'
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {

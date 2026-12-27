@@ -63,7 +63,7 @@ const catalogThemePages = [...mangaCatalogGroups, ...mangaDiscoveryThemes]
     path: `theme/manga/${group.slug}`,
     title: `${group.label}おすすめ漫画｜人気・定番作品｜ヨミピク`,
     description: `${group.label}の漫画を${group.titles.length}作品から探せます。作品ページ・感想・「読みたい」につなげて、次に読む漫画を選べます。`,
-    modified: '2026-12-05',
+    modified: group.combinedFrom?'2026-12-27':'2026-12-05',
   }))
 
 const seoPages = [
@@ -145,7 +145,11 @@ function relatedLinks(page) {
         ['/theme/manga/fantasy', 'ファンタジー漫画'],
         ['/guide/manga/college', '大学生におすすめの漫画'],
       ]
-  return links.filter(([href]) => href !== `/${page.path}`)
+  const slug=page.path.split('/').at(-1)
+  const group=mangaDiscoveryThemes.find(g=>g.slug===slug)
+  if (type==='manga' && group?.combinedFrom) for(const key of group.combinedFrom){const source=[...mangaCatalogGroups,...mangaDiscoveryThemes].find(g=>g.slug===key);if(source)links.unshift(['/theme/manga/'+key,source.label])}
+  if(type==='manga' && page.workTitle) for(const g of mangaDiscoveryThemes.filter(g=>g.titles.includes(page.workTitle)).slice(0,5))links.unshift(['/theme/manga/'+g.slug,g.label])
+  return [...new Map(links.filter(([href])=>href!==`/${page.path}`).map(row=>[row[0],row])).values()]
 }
 
 function staticSeoPages() {

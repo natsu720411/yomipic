@@ -3706,6 +3706,18 @@ export const mangaDiscoveryThemes = [
   }
 ]
 
+// Combined discovery themes use the intersection of existing editorial tags.
+for (const [slug,label,query,emoji,first,second] of [
+  ['school-hidden-power','学園で実力を隠す主人公','学園で実力を隠す主人公漫画','🎭','school','hidden-power'],
+  ['isekai-medical','異世界で医療・薬を扱う漫画','異世界医療薬漫画','💊','medical-fantasy','isekai-more'],
+  ['mecha-robots','メカ・ロボットが登場する漫画','メカロボット漫画','🤖','mecha','robots'],
+]) {
+  const groups=[...mangaCatalogGroups,...mangaDiscoveryThemes]
+  const a=groups.find(g=>g.slug===first),b=groups.find(g=>g.slug===second)
+  const titles=a.titles.filter(title=>b.titles.includes(title))
+  mangaDiscoveryThemes.push({slug,label,query,emoji,titles,combinedFrom:[first,second]})
+}
+
 export const mangaCatalog = (() => {
   const seen = new Set()
   const rows = []

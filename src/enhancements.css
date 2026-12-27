@@ -200,3 +200,41 @@ body[data-yomipic-route="ranking"] #ranking .work-card:has(.rank-30) .tagline {
 
 /* Preserve cover proportions and never enlarge low-resolution thumbnails beyond their natural size. */
 .catalogue-cover-image img,.cover-photo img{object-fit:scale-down;image-rendering:auto;filter:none;align-self:center;justify-self:center}.cover-catalog-fallback .catalogue-cover-image{min-height:0;flex:1}.cover-photo.cover-catalog-fallback{padding:0}.catalogue-cover-image{background:#f7f5fa}
+
+/* Compact discovery and accessible mobile controls */
+.yp-discovery-panel{display:grid;gap:12px;border:1px solid #ddd6fe;border-radius:16px;padding:16px;background:var(--card,#fff);color:inherit}
+.yp-discovery-panel h3,.yp-discovery-panel h4,.yp-discovery-panel p{margin:0}
+.yp-discovery-panel details{border-top:1px solid #e9e0f7;padding:12px 0 0}
+.yp-discovery-panel summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;padding:8px 0}
+.yp-title-picker{display:grid;gap:8px;min-width:0}
+.yp-title-picker label{display:grid;gap:5px}
+.yp-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:8px}
+.yp-chips button,.yp-discovery-panel button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.yp-chips button{border:1px solid #ddd6fe;border-radius:12px;background:#f5f3ff;color:#4c1d95;padding:8px 12px;cursor:pointer}
+.yp-chips button[aria-pressed=true]{background:#6d28d9;color:white}
+.yp-chips label{min-width:0;flex:1 1 140px}
+.yp-recommendations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.yp-recommendations article{display:grid;align-content:start;gap:8px;padding:12px;border:1px solid #ddd6fe;border-radius:12px;min-width:0}
+.yp-recommendations strong,.yp-recommendations small{overflow-wrap:anywhere}
+.yp-swipe{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.yp-swipe-card{display:grid;justify-items:center;gap:8px;max-width:320px;width:100%;border:1px solid #ddd6fe;border-radius:16px;padding:16px;touch-action:pan-y}
+.yp-swipe-card .catalogue-cover-image{width:min(100%,150px)}
+.yp-compare-overlay{position:fixed;inset:0;z-index:10000;overflow:auto;background:#fff;padding:16px 16px max(20px,env(safe-area-inset-bottom));color:#211b2a}
+.catalogue-cover-placeholder{width:100%;height:100%;background:linear-gradient(155deg,#ede9fe,#fdf2f8);color:#49325f;padding:8px;overflow:hidden}
+.catalogue-cover-placeholder strong{font-size:clamp(10px,2vw,13px);line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.catalogue-cover-placeholder small{font-size:10px;color:#6b547f}
+.catalogue-cover-card{height:100%}
+.manga-catalogue-group > .ghost-button{margin-top:12px;min-height:44px}
+#favorite-discovery,#manga-catalogue,#manga-compare,#bookshelf{scroll-margin-top:80px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #7c3aed;outline-offset:3px}
+@media(max-width:600px){
+  .yp-discovery-panel{padding:12px}
+  .yp-title-picker input,.yp-chips input,.yp-chips select,.catalogue-filter-panel input:not([type=checkbox]),.catalogue-filter-panel select{font-size:16px;min-height:44px;max-width:100%;width:100%}
+  .mobile-bottom-nav{padding-bottom:max(6px,env(safe-area-inset-bottom));gap:0}
+  .mobile-bottom-nav a,.mobile-bottom-nav button{min-height:48px;min-width:0;flex:1;font-size:10px;padding-inline:2px}
+  .catalogue-filter-panel{grid-template-columns:minmax(0,1fr)}
+  .catalogue-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero-chips{flex-wrap:wrap}
+  .bookshelf-actions button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.yp-swipe-card{transition:none}}
