@@ -1,4 +1,4 @@
-import { seoPages } from '../seo-pages.js'
+import { seoPages, canonicalPath } from '../seo-pages.js'
 
 function xmlEscape(value) {
   return String(value)
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
   const urls = [
     urlEntry('https://yomipic.vercel.app/', { lastmod: HOME_LASTMOD, changefreq: 'weekly', priority: '1.0' }),
-    ...seoPages.map(page => urlEntry('https://yomipic.vercel.app/'+page.path.split('/').map(encodeURIComponent).join('/'), {
+    ...seoPages.map(page => urlEntry('https://yomipic.vercel.app'+canonicalPath(page), {
       lastmod:page.modified||STATIC_LASTMOD,priority:page.path.startsWith('ranking/')?'0.9':'0.8',
     })),
     // User-created/unknown series pages stay accessible but are intentionally excluded from the sitemap until curated.

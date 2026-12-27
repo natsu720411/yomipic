@@ -7,7 +7,7 @@ import { staticSeoItems } from './seo-static-data.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
-import { homeSeo, seoPages, seriesPages } from './seo-pages.js'
+import { homeSeo, seoPages, seriesPages, canonicalPath } from './seo-pages.js'
 import { compactBibliography } from './src/catalog-index.js'
 
 function escapeHtml(value) {
@@ -99,10 +99,17 @@ function staticSeoPages() {
       const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
       const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
+      const appShell=baseHtml.replace(/<meta name="robots"[^>]*>/i,'<meta name="robots" content="noindex,follow" />')
+        .replace(/<link rel="canonical"[^>]*>/i,'')
+        .replace(/<title>.*?<\/title>/s,'<title>作品検索・ご利用案内｜ヨミピク</title>')
+        .replace('<div id="root"></div>','<div id="root"><main><h1>ヨミピク</h1><p>作品情報やご利用案内を表示しています。</p><a href="/">トップへ戻る</a></main></div>')
+      fs.writeFileSync(path.join(dist,'app-shell.html'),appShell)
       const indexedSeries = new Set(seriesPages.map(page=>page.path))
       for (const page of seoPages) {
-        const url = `https://yomipic.vercel.app/${page.path.split("/").map(encodeURIComponent).join("/")}`
+        const url = `https://yomipic.vercel.app${canonicalPath(page)}`
         const items = staticSeoItems[page.path] || []
+        const completedByTitle=new Map(completedMangaPicks.map(work=>[work.title,work]))
+        const bookByTitle=new Map(seriesPages.filter(work=>work.type===pageType(page)).map(work=>[work.workTitle,work]))
         const breadcrumbLabel = page.title.replace(/｜ヨミピク$/, '')
         const jsonLd = [
           {
@@ -183,7 +190,7 @@ function staticSeoPages() {
             ? 'この作品とあわせて探す'
             : 'この特集で紹介している作品'
         const itemList = items.length
-          ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => `<li><strong>${indexedSeries.has(`series/${pageType(page)}/${title}`) ? `<a href="/series/${pageType(page)}/${encodeURIComponent(title)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`).join('')}</ol></section>`
+          ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => {const known=bookByTitle.get(title);const completed=pageType(page)==='manga'?completedByTitle.get(title):null;author=author||known?.author||'';note=note||(completed?completed.volumes+'・'+completed.category+'。'+completed.note:'');return `<li><strong>${indexedSeries.has(`series/${pageType(page)}/${title}`) ? `<a href="/series/${pageType(page)}/${encodeURIComponent(title)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`}).join('')}</ol></section>`
           : ''
         const related = relatedLinks(page)
           .map(([href, label]) => `<a href="${href}" style="display:inline-block;color:#6d28d9;font-weight:700;margin:0 14px 10px 0">${escapeHtml(label)}</a>`)
@@ -241,12 +248,16 @@ function staticSeoPages() {
             <section style="margin-top:30px;padding:22px;border:1px solid #e9e4ef;border-radius:16px">
               <h2 style="font-size:22px;margin:0 0 10px">${escapeHtml(page.workTitle)}はどんな漫画？</h2>
               <p style="margin:0;color:#625b6c;line-height:1.8"><strong>${escapeHtml(page.volumes)}</strong> ・ ${escapeHtml(page.category || '漫画')}。 ${escapeHtml(page.note || '')}</p>
+              ${completedByTitle.get(page.workTitle)?.sourceUrl?`<p><a href="${escapeHtml(completedByTitle.get(page.workTitle).sourceUrl)}" rel="noopener noreferrer">出版社の巻数・書籍情報</a></p>`:''}
               ${page.volumeNote ? `<p style="margin:8px 0 0;color:#80778a;font-size:13px">※ ${escapeHtml(page.volumeNote)}</p>` : ''}
               <p style="margin:14px 0 0"><a href="/guide/manga/completed">完結漫画100選を見る</a></p>
               ${page.relatedTitles?.length ? `<h3 style="font-size:16px;margin:20px 0 8px">似ている完結漫画</h3><p style="margin:0;line-height:1.9">${page.relatedTitles.map((title) => `<a href="/series/manga/${encodeURIComponent(title)}" style="margin-right:12px">${escapeHtml(title)}</a>`).join('')}</p>` : ''}
             </section>`
           : ''
 
+        const seriesIndex=page.path.startsWith('ranking/') ? `<section><h2>作品別の情報を探す</h2><p>掲載順位とは別に、作品別ページを用意しています。</p><ul>${seriesPages.filter(work=>work.type===pageType(page)&&!work.volumes).map(work=>`<li><a href="${canonicalPath(work)}">${escapeHtml(work.workTitle)}</a>（${escapeHtml(work.author)}）</li>`).join('')}</ul></section>` : ''
+        const relatedThemeItems=page.workTitle?seoPages.filter(other=>other.path.startsWith('theme/'+page.type+'/')&&(staticSeoItems[other.path]||[]).some(row=>row[0]===page.workTitle)).slice(0,6):[]
+        const novelSupport=page.workTitle&&page.type==='novel' ? `<section><h2>${escapeHtml(page.workTitle)}の作品情報</h2><p>著者：${escapeHtml(page.author)}。小説の作品単位で感想を記録できます。</p>${relatedThemeItems.length?`<h3>関連する小説特集</h3><ul>${relatedThemeItems.map(other=>`<li><a href="${canonicalPath(other)}">${escapeHtml(other.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul>`:''}<p>刊行巻数・価格は書店の情報をご確認ください。</p></section>`:''
         const fallback = `
           <main style="max-width:920px;margin:0 auto;padding:56px 24px 80px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#211b2a">
             <p style="margin:0 0 10px;color:#7c3aed;font-weight:800;font-size:13px">ヨミピク</p>
@@ -258,6 +269,8 @@ function staticSeoPages() {
             ${seriesSupport}
             ${verifiedSeriesSupport}
             ${seriesThemeLinks}
+            ${seriesIndex}
+            ${novelSupport}
             <nav aria-label="関連ページ" style="margin-top:38px;padding-top:22px;border-top:1px solid #e9e4ef">
               <strong style="display:block;margin-bottom:12px">関連ページ</strong>
               ${related}
@@ -274,6 +287,26 @@ function staticSeoPages() {
       const auditPaths = ['', ...seoPages.map(page=>page.path)]
       const auditIssues = []
       const canonicalUrls = new Set()
+      const graph=new Map()
+      const knownPaths=new Set(auditPaths.map(p=>'/'+p))
+      for(const pathname of auditPaths){
+        const html=fs.readFileSync(path.join(dist,pathname,'index.html'),'utf8')
+        const links=new Set()
+        for(const match of html.matchAll(/<a\s[^>]*href="(\/[^"#?]*)"/gi)){
+          const target=decodeURIComponent(match[1].replace(/\/+$/,'')||'/')
+          if(!knownPaths.has(target))auditIssues.push('Broken public link: '+pathname+' -> '+target)
+          else links.add(target)
+        }
+        graph.set('/'+pathname,links)
+        for(const match of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)){
+          try{JSON.parse(match[1])}catch{auditIssues.push('Invalid JSON-LD: '+pathname)}
+        }
+      }
+      const visited=new Set(),queue=['/']
+      while(queue.length){const next=queue.pop();if(visited.has(next))continue;visited.add(next);for(const link of graph.get(next)||[])queue.push(link)}
+      for(const page of knownPaths)if(!visited.has(page))auditIssues.push('Unreachable public page: '+page)
+      console.info('[SEO link graph] '+visited.size+' reachable pages')
+
       for(const pathname of new Set(auditPaths)){
         const file = path.join(dist,pathname,'index.html')
         if(!fs.existsSync(file)){auditIssues.push('Missing page: '+pathname);continue}
@@ -281,7 +314,7 @@ function staticSeoPages() {
         if(!/<title>[^<]+<\/title>/.test(html))auditIssues.push('Missing title: '+pathname)
         if(!/<meta\s+name="description"/i.test(html))auditIssues.push('Missing description: '+pathname)
         const canonicalTags = [...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"[^>]*>/gi)]
-        const expectedCanonical = 'https://yomipic.vercel.app/' + pathname.split('/').map(encodeURIComponent).join('/')
+        const expectedCanonical = 'https://yomipic.vercel.app' + canonicalPath(seoPages.find(page=>page.path===pathname))
         if(canonicalTags.length !== 1 || canonicalTags[0]?.[1] !== expectedCanonical) auditIssues.push('Incorrect canonical: '+pathname)
         else if(canonicalUrls.has(canonicalTags[0][1])) auditIssues.push('Duplicate canonical: '+pathname)
         else canonicalUrls.add(canonicalTags[0][1])

@@ -6,15 +6,6 @@
     <meta name="theme-color" content="#7c3aed" />
     <meta name="google-site-verification" content="5lrTdgmZovs92wbZGUXMa6rQ02s4ApIzkjpsH_7bHRQ" />
 
-    <!-- Google Analytics 4 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C1ZMVTZC7D"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-C1ZMVTZC7D', { send_page_view: false, page_location: location.origin + location.pathname });
-    </script>
-
     <title>漫画おすすめ・漫画診断｜好きな作品・完結漫画から探す｜ヨミピク</title>
     <meta
       name="description"
@@ -23,6 +14,15 @@
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://yomipic.vercel.app/" />
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C1ZMVTZC7D"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-C1ZMVTZC7D', { send_page_view: false, page_location: document.querySelector('link[rel=canonical]')?.href || location.origin + (location.pathname.startsWith('/series/') ? '/series/unlisted' : location.pathname) });
+    </script>
+
     <link rel="preconnect" href="https://books.google.com" crossorigin />
     <link rel="dns-prefetch" href="//books.google.com" />
     <link rel="manifest" href="/manifest.webmanifest" />

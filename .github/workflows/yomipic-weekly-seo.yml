@@ -16,13 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
       - run: npm run build
-      - name: Verify public sitemap and homepage
+      - name: Verify sitemap, crawl paths and noindex fallback
+        shell: bash
         run: |
-          curl --fail --silent --show-error --max-time 30 https://yomipic.vercel.app/sitemap.xml -o sitemap.xml
-          curl --fail --silent --show-error --max-time 30 https://yomipic.vercel.app/ -o home.html
-          grep -q '<urlset' sitemap.xml
-          grep -q 'rel="canonical"' home.html
-          grep -q 'ヨミピク' home.html
-          echo "SEO smoke audit passed" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          node scripts/audit-production-seo.mjs | tee -a "$GITHUB_STEP_SUMMARY"

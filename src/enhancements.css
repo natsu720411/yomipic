@@ -238,3 +238,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .bookshelf-actions button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.yp-swipe-card{transition:none}}
+
+/* Direct series URLs behave as regular scrollable documents; in-app detail overlays are unchanged. */
+.detail-page.is-document{position:relative;inset:auto;min-height:100vh;z-index:auto}
+.detail-page.is-document .detail-header{position:sticky;top:0;z-index:5}
+.detail-page.is-document .detail-scroll{overflow:visible;flex:initial}

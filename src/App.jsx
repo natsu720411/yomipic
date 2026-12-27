@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { analyticsPage, safeSearchFields } from './analytics.js'
-import { homeSeo, publicSeoForPath } from '../seo-pages.js'
+import { homeSeo, publicSeoForPath, publicSeoForSeries, canonicalPath, seriesPages } from '../seo-pages.js'
+import { editorialLandingRows, preferredLandingWorks } from '../seo-static-data.js'
 import { expandBibliography, buildTagIndex, pickerOptions } from './catalog-index.js'
 import { matchingWorks, estimatedTotal, groupEditions } from './discovery.js'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
@@ -368,7 +369,7 @@ function localMangaProfile(catalogue, library, progress) {
 }
 
 function catalogDetail(type, title) {
-  const curated = curatedSeriesInfo(type, title)
+  const curated = curatedSeriesInfo(type, title) || publicSeoForSeries(type,title)
   const catalog = type === 'manga' ? mangaCatalog.find(work => seriesKey(type, work.title) === seriesKey(type, title)) : null
   if (!curated && !catalog) return null
   return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || madbByTitle.get(catalog?.title)?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'pending'}
@@ -389,7 +390,9 @@ function guideHref(guide) {
 function seriesHref(work) {
   const title = seriesTitle(work?.seriesTitle || work?.title || '')
   if (!title) return '#'
-  return `/series/${work?.type === 'novel' ? 'novel' : 'manga'}/${encodeURIComponent(title)}`
+  const type=work?.type==='novel'?'novel':'manga'
+  const known=publicSeoForSeries(type,title)
+  return known?canonicalPath(known):`/series/${type}/${encodeURIComponent(title)}`
 }
 
 function landingForQuery(query, type) {
@@ -836,7 +839,7 @@ export default function App() {
     } catch { return [] }
   })
   const [selected, setSelected] = useState(null)
-  const [detailWork, setDetailWork] = useState(null)
+  const [detailWork, setDetailWork] = useState(()=>{const route=routeInfo();return route.kind==='series'?catalogDetail(route.type,route.title):null})
   const [detailReturnUrl, setDetailReturnUrl] = useState('')
   const [shareStatus, setShareStatus] = useState('')
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -928,6 +931,7 @@ export default function App() {
   const [hasSearched, setHasSearched] = useState(false)
   const [pageRoute, setPageRoute] = useState(() => routeInfo())
   const lastTrackedPage = useRef('')
+  const standaloneDetail=Boolean(detailWork&&pageRoute.kind==='series'&&!detailReturnUrl)
 
   useEffect(() => {
     localStorage.setItem('yomipic-saved', JSON.stringify([...saved]))
@@ -1638,7 +1642,7 @@ export default function App() {
   useEffect(() => {
     if (!detailWork && !reviewOpen) return undefined
     const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if(!standaloneDetail||reviewOpen)document.body.style.overflow = 'hidden'
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (reviewOpen) setReviewOpen(false)
@@ -1650,13 +1654,13 @@ export default function App() {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [detailWork, reviewOpen])
+  }, [detailWork, reviewOpen, standaloneDetail])
 
   const openDetail = (work) => {
     const canonicalTitle = seriesTitle(work?.seriesTitle || work?.title)
     if (!canonicalTitle) return
 
-    setDetailReturnUrl(`${window.location.pathname}${window.location.search}${window.location.hash}`)
+    if(!standaloneDetail)setDetailReturnUrl(`${window.location.pathname}${window.location.search}${window.location.hash}`)
     setDetailWork({
       ...work,
       title: canonicalTitle,
@@ -1751,9 +1755,9 @@ export default function App() {
       ? `${searchLabel}をヨミピクで検索。実在する作品を探し、みんなの感想・評価・「読みたい」数を確認できます。`
       : homeDescription
 
-    const isArbitrarySearch = !detailWork && hasSearched && query && pageRoute.kind === 'home'
+    const isArbitrarySearch = !detailWork && pageRoute.kind === 'home' && ((hasSearched && query)||new URLSearchParams(window.location.search).has('q'))
     const publicSeo = !isArbitrarySearch && publicSeoForPath(window.location.pathname)
-    const isThinUnknownSeries = Boolean(seriesName) && !seriesInfo && !publicSeo
+    const isUnlistedPage = !publicSeo
     let pageTitle = detailWork
       ? `${seriesName}の感想・評価｜ヨミピク`
       : pageRoute.kind === 'ranking'
@@ -1786,7 +1790,7 @@ export default function App() {
                 ? searchDescription
                 : homeDescription
 
-    const pageUrl = detailWork
+    let pageUrl = detailWork
       ? buildDetailUrl(detailWork)
       : pageRoute.kind === 'ranking'
         ? `${origin}${rankingHref(pageRoute.type)}`
@@ -1800,7 +1804,7 @@ export default function App() {
                 ? `${origin}/?q=${encodeURIComponent(query)}&type=${type}`
                 : `${origin}/`
 
-    if(publicSeo){pageTitle=publicSeo.title;pageDescription=publicSeo.description}
+    if(publicSeo){pageTitle=publicSeo.title;pageDescription=publicSeo.description;pageUrl=origin+canonicalPath(publicSeo)}
 
     const pageImage = seriesInfo?.completed
       ? `${origin}/api/og?title=${encodeURIComponent(seriesName)}&meta=${encodeURIComponent(`${seriesInfo.volumes}｜${seriesInfo.category}`)}`
@@ -1828,7 +1832,7 @@ export default function App() {
 
     document.title = pageTitle
     setMeta('meta[name="description"]', pageDescription)
-    setMeta('meta[name="robots"]', (isArbitrarySearch || isThinUnknownSeries) ? 'noindex,follow,max-image-preview:large' : 'index,follow,max-image-preview:large')
+    setMeta('meta[name="robots"]', (isArbitrarySearch || isUnlistedPage) ? 'noindex,follow,max-image-preview:large' : 'index,follow,max-image-preview:large')
     setMeta('meta[property="og:title"]', pageTitle)
     setMeta('meta[property="og:description"]', pageDescription)
     setMeta('meta[property="og:url"]', pageUrl)
@@ -2366,7 +2370,7 @@ export default function App() {
 
     const requestId=++searchSequence.current
     const targetType = forcedType === 'novel' ? 'novel' : (forcedType === 'manga' ? 'manga' : type)
-    const landing = landingForQuery(term, targetType)
+    const landing = options.landing || landingForQuery(term, targetType)
     const resolvedTerm = landing ? term : resolveSearchTerm(term, targetType)
 
     setSearchHistory((prev) => [
@@ -2379,7 +2383,7 @@ export default function App() {
     if (forcedType) setType(targetType)
 
     if (!options.keepUrl) {
-      window.history.replaceState({ yomipicSearch: true }, '', searchHref(term, targetType))
+      window.history.replaceState({ yomipicSearch: true }, '', landing?.kind==='theme'?topicHref(landing.item):landing?.kind==='guide'?guideHref(landing.item):searchHref(term,targetType))
     }
 
     if (landing?.kind === 'theme') {
@@ -2394,7 +2398,11 @@ export default function App() {
     setLiveLoading(true)
     setLiveError('')
 
-    const localMatches = targetType === 'manga' ? (landing?.kind==='theme' && landing.item?.slug && catalogueWorks.some(work=>work.tags.includes(landing.item.slug)) ? catalogueWorks.filter(work=>work.tags.includes(landing.item.slug)).slice(0,30) : matchingWorks(catalogueWorks,resolvedTerm,30)).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
+    let localMatches = targetType === 'manga' ? (landing?.kind==='theme' && landing.item?.slug && catalogueWorks.some(work=>work.tags.includes(landing.item.slug)) ? catalogueWorks.filter(work=>work.tags.includes(landing.item.slug)).slice(0,30) : matchingWorks(catalogueWorks,resolvedTerm,30)).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
+    if(landing){
+      const rows=editorialLandingRows(landing.kind,targetType,landing.item.slug).slice(0,30)
+      localMatches=preferredLandingWorks(rows,targetType,catalogueWorks,localMatches)
+    }
     setLiveResults(localMatches)
     try {
       const exactCatalogMatch = targetType === 'manga' && mangaCatalog.some((work) => normalizeSearchText(work.title) === normalizeSearchText(resolvedTerm))
@@ -2412,14 +2420,18 @@ export default function App() {
       if(requestId!==searchSequence.current)return
       const uniqueSeries = []
       const seenSeries = new Set()
-      for (const item of [...(rawItems || []), ...localMatches]) {
+      const ordered = landing ? [...localMatches.map(work=>{
+        const item=(rawItems||[]).find(other=>seriesKey(other.type,other.seriesTitle||other.title)===seriesKey(work.type,work.title))
+        return item?{...work,...item,title:work.title,seriesTitle:work.title,author:work.author||item.author}:work
+      }),...(rawItems||[])] : [...(rawItems||[]),...localMatches]
+      for (const item of ordered) {
         const canonicalTitle = item.seriesTitle || seriesTitle(item.title)
         const key = seriesKey(item.type, canonicalTitle)
         if (seenSeries.has(key)) continue
         seenSeries.add(key)
         uniqueSeries.push({ ...item, title: canonicalTitle, seriesTitle: canonicalTitle })
       }
-      uniqueSeries.sort((a,b)=>Number(normalizeSearchText(b.title)===normalizeSearchText(resolvedTerm))-Number(normalizeSearchText(a.title)===normalizeSearchText(resolvedTerm)))
+      if(!landing)uniqueSeries.sort((a,b)=>Number(normalizeSearchText(b.title)===normalizeSearchText(resolvedTerm))-Number(normalizeSearchText(a.title)===normalizeSearchText(resolvedTerm)))
       setLiveResults(uniqueSeries)
       if(!uniqueSeries.length)trackEvent('yomipic_search_zero',{content_type:targetType,query_length:term.length})
       trackEvent('yomipic_search', {
@@ -2488,12 +2500,12 @@ export default function App() {
       }
 
       if (route.kind === 'theme') {
-        searchBooks(null, route.topic.query, route.type, { keepUrl: true, noScroll: true })
+        searchBooks(null, route.topic.query, route.type, { keepUrl: true, noScroll: true, landing:{kind:'theme',item:route.topic} })
         return
       }
 
       if (route.kind === 'guide') {
-        searchBooks(null, route.guide.query, route.type, { keepUrl: true, noScroll: true })
+        searchBooks(null, route.guide.query, route.type, { keepUrl: true, noScroll: true, landing:{kind:'guide',item:route.guide} })
         return
       }
 
@@ -2524,6 +2536,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {!standaloneDetail && <>
       <header className="site-header">
         <a className="brand" href="/" aria-label="ヨミピク トップ">
           <span className="brand-icon"><BookOpen size={21} /></span>
@@ -2670,7 +2683,7 @@ export default function App() {
                       href={topicHref(topic)}
                       onClick={(event) => {
                         event.preventDefault()
-                        searchBooks(null, topic.query, topic.type)
+                        searchBooks(null, topic.query, topic.type,{landing:{kind:'theme',item:topic}})
                       }}
                     >
                       {topic.label}
@@ -3623,7 +3636,7 @@ export default function App() {
                 href={searchHref(topic.query, topic.type)}
                 onClick={(event) => {
                   event.preventDefault()
-                  searchBooks(null, topic.query, topic.type)
+                  searchBooks(null, topic.query, topic.type,{landing:{kind:'theme',item:topic}})
                 }}
               >
                 <span><b>{topic.emoji}</b><small>{topic.type === 'manga' ? '漫画' : '小説'}</small>{topic.label}</span>
@@ -3648,7 +3661,7 @@ export default function App() {
                 href={guideHref(guide)}
                 onClick={(event) => {
                   event.preventDefault()
-                  searchBooks(null, guide.query, guide.type)
+                  searchBooks(null, guide.query, guide.type,{landing:{kind:'guide',item:guide}})
                 }}
               >
                 <span className="intent-guide-emoji">{guide.emoji}</span>
@@ -3871,6 +3884,7 @@ export default function App() {
           </div>
           <a href="#search-results">作品を探す <ChevronRight size={18} /></a>
         </section>
+        {pageRoute.kind==='ranking'&&<section className="section-card"><h2>作品別の情報を探す</h2><p>掲載順位とは別の作品別ページです。</p><div className="yp-chips">{seriesPages.filter(p=>p.type===pageRoute.type&&!p.volumes).map(p=><a className="ghost-button" key={p.path} href={canonicalPath(p)}>{p.workTitle}</a>)}</div></section>}
       </main>
 
       <footer>
@@ -3888,6 +3902,7 @@ export default function App() {
         </nav>
         <small>© 2026 YomiPic. 実作品検索にはGoogle Booksを利用しています。共有ランキングはヨミピク内の反応を集計しています。</small>
       </footer>
+      </>}
 
       {showComparePanel&&compareWorks.length>0&&<div className="yp-compare-overlay" role="dialog" aria-modal="true" aria-label="作品比較"><button type="button" className="ghost-button" onClick={()=>setShowComparePanel(false)}>比較を閉じる</button><MangaComparison works={compareWorks} onRemove={toggleCompare} onClear={clearComparison} onShare={shareComparison} shareStatus={compareShareStatus}/></div>}
       {compareWorks.length > 0 && (
@@ -3903,7 +3918,7 @@ export default function App() {
         </div>
       )}
 
-      <nav className="mobile-bottom-nav" aria-label="スマホメニュー">
+      {!standaloneDetail && <nav className="mobile-bottom-nav" aria-label="スマホメニュー">
         <a href="/"><BookOpen size={19} /><span>ホーム</span></a>
         <button type="button" onClick={() => {
           window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -3911,10 +3926,10 @@ export default function App() {
         }}><Search size={19} /><span>検索</span></button>
         <a href="/#manga-catalogue"><Sparkles size={19} /><span>条件検索</span></a><a href="/#ranking"><Trophy size={19} /><span>ランキング</span></a>
         <a href="/#bookshelf"><BookmarkCheck size={19} /><span>本棚</span></a>
-      </nav>
+      </nav>}
 
       {detailWork && (
-        <div className="detail-page" role="dialog" aria-modal="true" aria-label={`${detailWork.title}の作品詳細`}>
+        <div className={`detail-page${standaloneDetail?" is-document":""}`} role={standaloneDetail?"main":"dialog"} aria-modal={standaloneDetail?undefined:true} aria-label={`${detailWork.title}の作品詳細`}>
           <div className="detail-header">
             <button className="detail-back" onClick={closeDetail}>
               <ChevronRight size={18} />
@@ -4023,6 +4038,7 @@ export default function App() {
                     <p className="detail-guide-copy">{detailCompletedInfo.note}</p>
                     {detailWork.description && <><h3>取得した書籍版の紹介</h3><p className="detail-guide-copy">{String(detailWork.description).replace(/<[^>]+>/g,'').slice(0,420)}</p></>}
                     {detailCompletedInfo.volumeNote && <p className="detail-volume-note">※ {detailCompletedInfo.volumeNote}</p>}
+                    {detailCompletedInfo.sourceUrl&&<p><a href={detailCompletedInfo.sourceUrl} target="_blank" rel="noopener noreferrer">出版社の完結・巻数情報を確認</a></p>}
                     <div className="detail-guide-links">
                       <a href="/guide/manga/completed">完結漫画一覧を見る</a>
                       {completedIntentGuides.filter((guide) => guide.titles?.includes(detailCompletedInfo.title)).slice(0, 4).map((guide) => (
@@ -4047,7 +4063,7 @@ export default function App() {
               {detailWork.publishedDate && <p className="detail-volume-note">取得した書籍版の出版日：{detailWork.publishedDate}（シリーズ開始日とは限りません）</p>}
               {detailCatalogInfo?.bibliography?.editorialIntroduction && <div className="detail-guide-copy"><p>おすすめ理由：{detailCatalogInfo.bibliography.editorialIntroduction.recommendation}</p><a href={detailCatalogInfo.bibliography.editorialIntroduction.sourceUrl} target="_blank" rel="noopener noreferrer">{detailCatalogInfo.bibliography.editorialIntroduction.sourceType || '紹介の参照元（公式）'}</a></div>}
               {detailCompletedInfo ? <p className="detail-guide-copy">おすすめ理由：{detailCompletedInfo.note}</p> : detailCatalogInfo && !detailCatalogInfo.bibliography && <p className="detail-guide-copy">{detailCatalogInfo.category}の作品を探している人向けの登録候補です。</p>}
-              {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンルはヨミピク独自の編集分類です。未確認の巻数・完結状況は推定しません。</p>{detailCompletedInfo?.sourceUrl&&<p><a href={detailCompletedInfo.sourceUrl} target="_blank" rel="noopener noreferrer">出版社の完結・巻数情報を確認</a></p>}</div>}
+              {detailCatalogInfo?.bibliography && <div className="detail-guide-copy"><h3>公開書誌情報</h3><p>書誌上の著者：{detailCatalogInfo.bibliography.author}</p><p>出版社：{detailCatalogInfo.bibliography.publisher.split('∥')[0].trim()}</p><p>書誌に記録された刊行年：{detailCatalogInfo.bibliography.firstPublicationYear}年（作品の初出年とは限りません）</p><a href={detailCatalogInfo.bibliography.sourceUrl} target="_blank" rel="noopener noreferrer">メディア芸術データベースの原典を確認</a><p className="detail-volume-note">自由な二次利用が可能なメディア芸術データベースデータセットをヨミピクが加工。ジャンルはヨミピク独自の編集分類です。未確認の巻数・完結状況は推定しません。</p></div>}
               {detailThemes.length > 0 && <div className="detail-guide-links">{detailThemes.map(theme => <a key={theme.slug} href={topicHref({type:'manga',slug:theme.slug})}>{theme.emoji} {theme.label}</a>)}</div>}
               <p className="detail-volume-note">情報源：ヨミピク登録カタログ・完結漫画データ{detailWork.sourceId ? '・Google Books' : ''}。巻数と完結状況は確認済みの登録情報だけを表示します。</p>
             </section>}

@@ -113,9 +113,18 @@ export const seoPages = [
   ...seriesPages,
 ]
 
+// A series title is one URL segment, even if it contains a slash.
+export function canonicalPath(page) {
+  if(!page?.path)return '/'
+  return page.workTitle ? '/series/'+page.type+'/'+encodeURIComponent(page.workTitle) : '/'+page.path.split('/').map(encodeURIComponent).join('/')
+}
 const pathMap = new Map(seoPages.map(page => ['/'+page.path,page]))
+const normalizedSeriesMap = new Map(seriesPages.map(page=>[page.type+'::'+page.workTitle.normalize('NFKC'),page]))
+export function publicSeoForSeries(type,title) {
+  return pathMap.get('/series/'+type+'/'+title)||normalizedSeriesMap.get(type+'::'+String(title).normalize('NFKC'))||null
+}
 export function publicSeoForPath(pathname) {
   const path=pathname.replace(/\/+$/, '') || '/'
   if(path==='/')return homeSeo
-  try{return pathMap.get(decodeURIComponent(path)) || null}catch{return null}
+  try{const decoded=decodeURIComponent(path);const m=decoded.match(/^\/series\/(manga|novel)\/(.+)$/);return pathMap.get(decoded) || (m?publicSeoForSeries(m[1],m[2]):null)}catch{return null}
 }

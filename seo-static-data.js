@@ -114,3 +114,19 @@ export const staticSeoItems = {
   'guide/novel/college': [['成瀬は天下を取りにいく','宮島未奈'],['夜のピクニック','恩田陸'],['何者','朝井リョウ'],['コンビニ人間','村田沙耶香'],['君の膵臓をたべたい','住野よる'],['かがみの孤城','辻村深月'],['夜は短し歩けよ乙女','森見登美彦'],['風が強く吹いている','三浦しをん']],
   'guide/novel/short': [['ボッコちゃん','星新一'],['きまぐれロボット','星新一'],['満願','米澤穂信'],['死神の精度','伊坂幸太郎'],['夜市','恒川光太郎'],['注文の多い料理店','宮沢賢治'],['掌の小説','川端康成'],['アイネクライネナハトムジーク','伊坂幸太郎']],
 }
+
+export function editorialLandingRows(kind,type,slug) {
+  return staticSeoItems[[kind,type,slug].join('/')] || []
+}
+export function preferredLandingWorks(rows, type, catalogue, local=[]) {
+  const byTitle=new Map(catalogue.map(w=>[w.title,w]))
+  const seen=new Set()
+  const result=[]
+  for(const [title,author,note] of rows) {
+    if(seen.has(title))continue
+    seen.add(title)
+    result.push({...((type==='manga' && byTitle.get(title))||{}),id:'editorial-'+encodeURIComponent(title),title,seriesTitle:title,type,author:author||(type==='manga'?byTitle.get(title)?.author:'')||'',note:note||byTitle.get(title)?.note||'',editorial:true})
+  }
+  for(const w of local)if(!seen.has(w.title)){seen.add(w.title);result.push(w)}
+  return result
+}

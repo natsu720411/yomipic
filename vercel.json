@@ -6,19 +6,19 @@
     },
     {
       "source": "/series/:type/:title",
-      "destination": "/"
+      "destination": "/app-shell.html"
     },
     {
       "source": "/privacy",
-      "destination": "/"
+      "destination": "/app-shell.html"
     },
     {
       "source": "/terms",
-      "destination": "/"
+      "destination": "/app-shell.html"
     },
     {
       "source": "/contact",
-      "destination": "/"
+      "destination": "/app-shell.html"
     }
   ]
 }
