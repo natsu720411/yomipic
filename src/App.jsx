@@ -1,14 +1,15 @@
+import { initialRankingWorks } from '../ranking-data.js'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { analyticsPage, safeSearchFields, trackGa4PageView, GA4_MEASUREMENT_ID } from './analytics.js'
-import { homeSeo, publicSeoForPath, publicSeoForSeries, canonicalPath, seriesPages } from '../seo-pages.js'
+import { homeSeo, publicSeoForPath, publicSeoForSeries, canonicalPath, seriesPages, popularSeries } from '../seo-pages.js'
 import { editorialLandingRows, preferredLandingWorks } from '../seo-static-data.js'
-import { editorialGuide } from '../seo-editorial.js'
+import { editorialGuide, mangaEditions } from '../seo-editorial.js'
 import { expandBibliography, buildTagIndex, pickerOptions } from './catalog-index.js'
 import { matchingWorks, estimatedTotal, groupEditions } from './discovery.js'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from '../manga-catalog-data.js'
 import compactRows from 'virtual:yomipic-bibliography'
-const madbBibliography={records:expandBibliography(compactRows)}
+const madbBibliography={records:expandBibliography(compactRows,mangaCatalog)}
 
 const archiveSlug = 'archive-unclassified'
 const madbByTitle = new Map(madbBibliography.records.map(row => [row.title, row]))
@@ -95,29 +96,6 @@ for (const group of [...mangaCatalogGroups, ...mangaDiscoveryThemes]) {
     description: `${group.label}の定番・人気作品をヨミピクの漫画カタログから探せます。`,
   })
 }
-
-const popularSeries = [
-  { type: 'manga', title: 'キングダム', author: '原泰久' },
-  { type: 'manga', title: '葬送のフリーレン', author: '山田鐘人' },
-  { type: 'manga', title: 'ONE PIECE', author: '尾田栄一郎' },
-  { type: 'manga', title: 'メダリスト', author: 'つるまいかだ' },
-  { type: 'manga', title: 'ブルーロック', author: '金城宗幸' },
-  { type: 'manga', title: '呪術廻戦', author: '芥見下々' },
-  { type: 'manga', title: '薫る花は凛と咲く', author: '三香見サカ' },
-  { type: 'manga', title: 'SPY×FAMILY', author: '遠藤達哉' },
-  { type: 'manga', title: '薬屋のひとりごと', author: '日向夏' },
-  { type: 'manga', title: 'ダンダダン', author: '龍幸伸' },
-  { type: 'novel', title: 'プロジェクト・ヘイル・メアリー', author: 'アンディ・ウィアー' },
-  { type: 'novel', title: '変な地図', author: '雨穴' },
-  { type: 'novel', title: 'わたしの幸せな結婚', author: '顎木あくみ' },
-  { type: 'novel', title: '成瀬は都を駆け抜ける', author: '宮島未奈' },
-  { type: 'novel', title: '爆弾', author: '呉勝浩' },
-  { type: 'novel', title: '国宝', author: '吉田修一' },
-  { type: 'novel', title: 'カフネ', author: '阿部暁子' },
-  { type: 'novel', title: '方舟', author: '夕木春央' },
-  { type: 'novel', title: '十角館の殺人', author: '綾辻行人' },
-  { type: 'novel', title: '三体', author: '劉慈欣' },
-]
 
 const searchAliases = [
   ['manga', 'ハガレン', '鋼の錬金術師'],
@@ -917,7 +895,7 @@ export default function App() {
   const [isInstalled, setIsInstalled] = useState(() => window.matchMedia?.('(display-mode: standalone)')?.matches || false)
   const [sharedReviews, setSharedReviews] = useState([])
   const [sharedSaves, setSharedSaves] = useState([])
-  const [starterByType, setStarterByType] = useState({ manga: [], novel: [] })
+  const [starterByType, setStarterByType] = useState(()=>({manga:initialRankingWorks('manga'),novel:initialRankingWorks('novel')}))
   const [rankingLoading, setRankingLoading] = useState(false)
   const [communityError, setCommunityError] = useState('')
   const [communityAvailable, setCommunityAvailable] = useState(true)
@@ -1180,14 +1158,15 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    if (pageRoute.kind !== 'home' && pageRoute.kind !== 'ranking') return
     setRankingLoading(true)
 
     fetch(`/api/featured?type=${type}`)
       .then(async (response) => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || '初期ランキングを取得できませんでした')
-        if (active) {
-          setStarterByType((prev) => ({ ...prev, [type]: data.items || [] }))
+        if (active && Array.isArray(data.items) && data.items.length) {
+          setStarterByType((prev) => ({ ...prev, [type]: data.items }))
         }
       })
       .catch((error) => {
@@ -1200,7 +1179,7 @@ export default function App() {
       })
 
     return () => { active = false }
-  }, [type])
+  }, [type,pageRoute.kind])
 
   useEffect(() => {
     let active = true
@@ -2672,13 +2651,13 @@ export default function App() {
               {pageRoute.kind === 'home' ? (
                 <>
                   <span>すぐ探す:</span>
+                  <a href="/guide/manga/completed">✅ 完結漫画</a>
+                  <a href="/guide/manga/binge">📚 一気読み</a>
                   <a href="#favorite-discovery">好きな漫画から探す</a>
                   <a href="#manga-catalogue">条件で絞る</a><a href="#manga-catalogue" onClick={()=>setAdaptationFilter("anime")}>アニメ化確認済み</a>
                   <a href="#manga-diagnosis">✨ 3問診断</a>
-                  <a href="/guide/manga/completed">✅ 完結漫画</a>
                   <a href="/guide/manga/completed-adult">🌙 大人向け</a>
                   <a href="/guide/manga/short">⏱ 10巻前後・短め</a>
-                  <a href="/guide/manga/binge">📚 一気読み</a>
                   <a href="/theme/manga/romance">💕 恋愛</a>
                   <a href="/guide/manga/completed#manga-compare">⚖️ 作品比較</a>
                 </>
@@ -3003,7 +2982,7 @@ export default function App() {
               <div className="search-status error-status">
                 <Search size={26} />
                 <h3>外部書籍検索を利用できませんでした</h3>
-                <p>{liveError}</p><div className="yp-chips">{searchSuggestions.map(work=><a className="ghost-button" key={work.title} href={seriesHref(work)} onClick={e=>{e.preventDefault();openDetail(work)}}>{work.title}</a>)}<a className="ghost-button" href="#manga-catalogue">登録作品を条件で探す</a></div>
+                <p>{liveError}</p><div className="yp-chips">{searchSuggestions.map(work=><a className="ghost-button" key={work.title} href={seriesHref(work)} onClick={e=>{e.preventDefault();openDetail(work)}}>{work.title}</a>)}<a className="ghost-button" href="/#manga-catalogue">登録作品を条件で探す</a></div>
               </div>
             ) : liveResults.length ? (
               <><div role="status">{liveLoading?'登録作品を先に表示しています。外部書籍も検索中…':liveError}</div><div className="ranking-grid">
@@ -3332,7 +3311,7 @@ export default function App() {
           </section>
         )}
 
-        <section className="content-section" id="ranking">
+        {!editorialPath && <section className="content-section" id="ranking">
           <div className="section-top">
             <div>
               <span className="section-kicker">RANKING</span>
@@ -3463,7 +3442,7 @@ export default function App() {
               </div>
             </section>
           )}
-        </section>
+        </section>}
 
         {pageRoute.kind === 'home' && weeklyTrendingWorks.length > 0 && (
           <section className="content-section weekly-trending-section" id="weekly-trending">
@@ -3650,7 +3629,7 @@ export default function App() {
           )}
         </section>
 
-        <section className="discover-section" id="discover">
+        {!editorialPath && <><section className="discover-section" id="discover">
           <div className="discover-copy">
             <span className="section-kicker">DISCOVER</span>
             <h2>人気テーマから漫画・小説を探そう。</h2>
@@ -3701,7 +3680,8 @@ export default function App() {
               </a>
             ))}
           </div>
-        </section>
+        </section></>}
+        {editorialPath && <nav className="detail-guide-links" aria-label="ほかの作品を探す"><a href="/ranking/manga">漫画ランキング</a><a href="/ranking/novel">小説ランキング</a><a href="/#discover">全ジャンル</a><a href="/#reading-guides">全読書特集</a></nav>}
 
         {pageRoute.kind === 'home' && (
           <section className="content-section manga-catalogue-section" id="manga-catalogue">
@@ -4079,6 +4059,7 @@ export default function App() {
               </section>
             )}
 
+            {detailWork.type==='manga' && mangaEditions[detailWork.title] && <section className="detail-guide-section"><h2>漫画版は2種類</h2><p>原作：日向夏。キャラクター原案：しのとうこ。単行本を探す際は出版社・作画担当を確認してください。</p><ul>{mangaEditions[detailWork.title].map(([name,credit,url])=><li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a> — {credit}</li>)}</ul><a href="/theme/manga/mystery">ミステリー漫画を探す</a></section>}
             {detailWork.type === 'manga' && <section className="detail-guide-section">
               <div className="detail-section-head"><div><span className="section-kicker">BOOK FACTS</span><h2>作品情報・おすすめの探し方</h2></div></div>
               <div className="detail-facts">

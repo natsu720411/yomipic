@@ -1,6 +1,12 @@
 // Editorial reading guidance, not a sales ranking. Every pick is already in its
 // existing landing list; no new indexable URLs or externally fetched copy.
 export const editorialGuides = {
+  'guide/manga/binge': {
+    title:'一気読みしたい漫画8選｜巻数・謎解き・読み応えで選ぶ｜ヨミピク',
+    intro:'休日に読み進めたい漫画を選ぶなら、読み切れる巻数か、長編にじっくり浸りたいかを考えるのがおすすめ。完結済みだけを探すこともできます。',
+    picks:[['僕だけがいない街','全9巻（9巻は外伝）。事件の謎を短めの巻数で追いたい人に。'],['DEATH NOTE','本編全12巻。緊迫した頭脳戦を楽しみたい人に。'],['サマータイムレンダ','全13巻。繰り返される時間と謎を追いかけたい人に。']],
+    related:[['guide/manga/completed-binge','一気読み向け完結漫画'],['guide/manga/completed-short','10巻以内の完結漫画'],['guide/manga/completed','完結漫画100選']]
+  },
   'theme/manga/volleyball': {
     title:'バレーボール漫画おすすめ7作品｜部活・試合・成長を描く作品｜ヨミピク',
     intro:'部活の仲間との成長、緊張感のある試合、選手の個性。バレー漫画はどの要素を読みたいかで選ぶと、自分に合う作品が見つかります。',
@@ -113,4 +119,12 @@ export const editorialGuides = {
 
 export function editorialGuide(path) {
   return editorialGuides[path] || null
+}
+
+// Publisher-verified editions; avoid combining their cover, credits, or volume counts.
+export const mangaEditions = {
+  '薬屋のひとりごと': [
+    ['スクウェア・エニックス版','作画：ねこクラゲ／構成：七緒一綺','https://magazine.jp.square-enix.com/biggangan/introduction/kusuriya/'],
+    ['小学館版（猫猫の後宮謎解き手帳）','作画：倉田三ノ路','https://sundaygx.com/work/1092/'],
+  ],
 }

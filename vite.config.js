@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { staticSeoItems } from './seo-static-data.js'
-import { editorialGuide } from './seo-editorial.js'
+import { editorialGuide, mangaEditions } from './seo-editorial.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
@@ -61,7 +61,7 @@ function compactCatalogPlugin() {
       const filename=path.resolve('manga-catalog-madb-source.json')
       this.addWatchFile(filename)
       const data=JSON.parse(fs.readFileSync(filename,'utf8'))
-      return 'export default '+JSON.stringify(compactBibliography(data.records))
+      return 'export default '+JSON.stringify(compactBibliography(data.records,mangaCatalog))
     }
   }
 }
@@ -98,7 +98,7 @@ function staticSeoPages() {
         .replace(/<meta\s+name="twitter:description"[\s\S]*?>/i,`<meta name="twitter:description" content="${escapeHtml(homeSeo.description)}" />`)
 
       const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
-      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
+      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/guide/manga/binge">一気読み漫画</a>：読み応えと巻数から選ぶ。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
       const appShell=baseHtml.replace(/<meta name="robots"[^>]*>/i,'<meta name="robots" content="noindex,follow" />')
         .replace(/<link rel="canonical"[^>]*>/i,'')
@@ -272,6 +272,7 @@ function staticSeoPages() {
             ${completedSupport}
             ${seriesSupport}
             ${verifiedSeriesSupport}
+            ${mangaEditions[page.workTitle] ? `<section><h2>漫画版は2種類</h2><p>原作：日向夏。キャラクター原案：しのとうこ。単行本を探す際は出版社・作画担当を確認してください。</p><ul>${mangaEditions[page.workTitle].map(([name,credit,url])=>`<li><a href="${url}" rel="noopener noreferrer">${escapeHtml(name)}</a> — ${escapeHtml(credit)}</li>`).join('')}</ul><a href="/theme/manga/mystery">ミステリー漫画を探す</a></section>` : ''}
             ${seriesThemeLinks}
             ${seriesIndex}
             ${novelSupport}

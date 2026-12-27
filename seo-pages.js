@@ -6,7 +6,7 @@ export const homeSeo = {
   title: '漫画おすすめ・漫画診断｜好きな作品・完結漫画から探す｜ヨミピク',
   description: '2,000作品から次に読む漫画を探す。好きな漫画を最大3作品選ぶおすすめ、ジャンル・主人公の特徴・完結状況・巻数の条件検索、3問診断、作品比較、本棚を無料で利用できます。',
 }
-const baseSeriesPages = [
+export const popularSeries = [
   ['manga', 'キングダム', '原泰久'],
   ['manga', '葬送のフリーレン', '山田鐘人'],
   ['manga', 'ONE PIECE', '尾田栄一郎'],
@@ -27,11 +27,12 @@ const baseSeriesPages = [
   ['novel', '方舟', '夕木春央'],
   ['novel', '十角館の殺人', '綾辻行人'],
   ['novel', '三体', '劉慈欣'],
-].map(([type, title, author]) => ({
+].map(([type,title,author])=>({type,title,author}))
+const baseSeriesPages=popularSeries.map(({type,title,author}) => ({
   path: `series/${type}/${title}`,
-  title: title==='SPY×FAMILY'?'SPY×FAMILYの作品情報・感想・似ている漫画｜ヨミピク':`${title}の感想・評価｜ヨミピク`,
-  description: title==='SPY×FAMILY'?'SPY×FAMILY（遠藤達哉）の作品情報、家族・コメディ・正体を隠す主人公などの関連テーマ、公式アニメ情報と感想を確認できます。似た漫画を探したい人にも。':`${title}${author ? `（${author}）` : ''}の感想・評価をチェック。巻ごとの反応を作品タイトル単位にまとめ、レビューや「読みたい」数から次に読む作品を探せます。`,
-  modified:title==='SPY×FAMILY'?'2026-12-27':undefined,
+  title: title==='薬屋のひとりごと'?'薬屋のひとりごと｜漫画版2種類・出版社・感想｜ヨミピク':title==='SPY×FAMILY'?'SPY×FAMILYの作品情報・感想・似ている漫画｜ヨミピク':`${title}の感想・評価｜ヨミピク`,
+  description: title==='薬屋のひとりごと'?'薬屋のひとりごとの漫画版2種類を、出版社・作画担当から確認。日向夏原作の作品情報、公式の既刊情報、関連するミステリー漫画、感想を探せます。':title==='SPY×FAMILY'?'SPY×FAMILY（遠藤達哉）の作品情報、家族・コメディ・正体を隠す主人公などの関連テーマ、公式アニメ情報と感想を確認できます。似た漫画を探したい人にも。':`${title}${author ? `（${author}）` : ''}の感想・評価をチェック。巻ごとの反応を作品タイトル単位にまとめ、レビューや「読みたい」数から次に読む作品を探せます。`,
+  modified:['薬屋のひとりごと','SPY×FAMILY'].includes(title)?'2026-12-27':undefined,
   type,
   workTitle: title,
   author,

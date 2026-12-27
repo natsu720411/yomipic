@@ -1,19 +1,21 @@
 // Retain every field consumed by search and detail views while removing redundant
 // source-only fields from the browser bundle. The authoritative source JSON is untouched.
 const sourcePrefix = 'https://mediaarts-db.artmuseums.go.jp/id/'
-export function compactBibliography(records) {
+export function compactBibliography(records, catalog=[]) {
+  const titleIndex=new Map(catalog.map((work,index)=>[work.title,index]))
   return records.map(r => [
-    r.title, r.sourceTitle === r.title ? '' : r.sourceTitle, r.author, r.publisher,
+    titleIndex.get(r.title) ?? r.title, r.sourceTitle === r.title ? '' : r.sourceTitle, r.author, r.publisher,
     r.firstPublicationYear, r.sourceUrl === sourcePrefix + r.sourceId ? r.sourceId : r.sourceUrl,
     r.editorialGenre || '', r.editorialIntroduction || null,
   ])
 }
-export function expandBibliography(rows) {
-  return rows.map(([title, alias, author, publisher, firstPublicationYear, sourceRef, editorialGenre, editorialIntroduction]) => ({
-    title, sourceTitle: alias || title, author, publisher, firstPublicationYear,
+export function expandBibliography(rows, catalog=[]) {
+  return rows.map(([ref, alias, author, publisher, firstPublicationYear, sourceRef, editorialGenre, editorialIntroduction]) => {
+    const title=typeof ref==='number' ? catalog[ref].title : ref
+    return {title, sourceTitle: alias || title, author, publisher, firstPublicationYear,
     sourceUrl: sourceRef.startsWith('https://') ? sourceRef : sourcePrefix + sourceRef,
     editorialGenre, ...(editorialIntroduction ? {editorialIntroduction} : {}),
-  }))
+  }})
 }
 export function buildTagIndex(groups) {
   const byTitle = new Map()

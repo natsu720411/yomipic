@@ -1,75 +1,4 @@
-const ranked = (rows) => rows.map(([title, author = ''], index) => ({
-  title,
-  author,
-  baseline: 180 - index * 3,
-}))
-
-const rankings = {
-  manga: ranked([
-    ["薬屋のひとりごと", "日向夏"],
-    ["葬送のフリーレン", "山田鐘人"],
-    ["SPY×FAMILY", "遠藤達哉"],
-    ["鬼滅の刃", "吾峠呼世晴"],
-    ["ミステリと言う勿れ", "田村由美"],
-    ["呪術廻戦", "芥見下々"],
-    ["ONE PIECE", "尾田栄一郎"],
-    ["名探偵コナン", "青山剛昌"],
-    ["あなたのお城の小人さん", ""],
-    ["キングダム", "原泰久"],
-    ["転生したらスライムだった件", "川上泰樹"],
-    ["片田舎のおっさん、剣聖になる", "乍藤和樹"],
-    ["ハイキュー!!", "古舘春一"],
-    ["チェンソーマン", "藤本タツキ"],
-    ["とんでもスキルで異世界放浪メシ", "赤岸K"],
-    ["鬼の花嫁", ""],
-    ["アオのハコ", "三浦糀"],
-    ["ダンダダン", "龍幸伸"],
-    ["その着せ替え人形は恋をする", "福田晋一"],
-    ["ドラゴンボール超", "とよたろう"],
-    ["ザ・ファブル The third secret", "南勝久"],
-    ["怪獣8号", "松本直也"],
-    ["俺だけレベルアップな件", ""],
-    ["暁のヨナ", "草凪みずほ"],
-    ["3月のライオン", "羽海野チカ"],
-    ["ベル・プペーのスパダリ婚約", ""],
-    ["【推しの子】", "赤坂アカ・横槍メンゴ"],
-    ["きのう何食べた？", "よしながふみ"],
-    ["HUNTER×HUNTER", "冨樫義博"],
-    ["薫る花は凛と咲く", "三香見サカ"],
-  ]),
-  novel: ranked([
-    ['プロジェクト・ヘイル・メアリー', 'アンディ・ウィアー'],
-    ['変な地図', '雨穴'],
-    ['わたしの幸せな結婚', '顎木あくみ'],
-    ['イン・ザ・メガチャーチ'],
-    ['化物語', '西尾維新'],
-    ['隠蔽捜査', '今野敏'],
-    ['成瀬は都を駆け抜ける', '宮島未奈'],
-    ['イクサガミ', '今村翔吾'],
-    ['拝啓見知らぬ旦那様、離婚していただきます'],
-    ['シークレット・オブ・シークレッツ', 'ダン・ブラウン'],
-    ['宝石商リチャード氏の謎鑑定', '辻村七子'],
-    ['法廷占拠　爆弾２', '呉勝浩'],
-    ['准教授・高槻彰良の推察', '澤村御影'],
-    ['爆弾', '呉勝浩'],
-    ['囚われた王女は二度、幸せな夢を見る'],
-    ['館シリーズ', '綾辻行人'],
-    ['烏に単は似合わない', '阿部智里'],
-    ['殺し屋の営業術'],
-    ['変な家2 ～11の間取り図～', '雨穴'],
-    ['ビブリア古書堂の事件手帖', '三上延'],
-    ['公爵家の長女でした'],
-    ['暁星'],
-    ['水無月家の許嫁', '友麻碧'],
-    ['三体', '劉慈欣'],
-    ['国宝', '吉田修一'],
-    ['方舟', '夕木春央'],
-    ['さよならジャバウォック'],
-    ['探偵小石は恋しない'],
-    ['皇帝の薬膳妃'],
-    ['陰陽師', '夢枕獏'],
-  ]),
-}
+import { rankingSeeds } from '../ranking-data.js'
 
 function normalizeText(value) {
   return String(value || '')
@@ -162,11 +91,9 @@ async function findBook(seed, type, apiKey) {
     const info = item?.volumeInfo || {}
     const title = normalizeText(info.title)
     const authors = normalizeText((info.authors || []).join(' '))
-    let score = 0
-
-    if (title === seedTitle) score += 100
-    else if (title.startsWith(seedTitle) || seedTitle.startsWith(title)) score += 70
-    else if (title.includes(seedTitle) || seedTitle.includes(title)) score += 45
+    const titleScore = !title ? 0 : title === seedTitle ? 100 : title.startsWith(seedTitle) || seedTitle.startsWith(title) ? 70 : title.includes(seedTitle) || seedTitle.includes(title) ? 45 : 0
+    if (!titleScore || (seedAuthor && authors && !authors.includes(seedAuthor))) return { item, score: 0 }
+    let score = titleScore
 
     if (seedAuthor && authors.includes(seedAuthor)) score += 35
     if (info.imageLinks) score += 10
@@ -175,7 +102,7 @@ async function findBook(seed, type, apiKey) {
     return { item, score }
   }).sort((a, b) => b.score - a.score)
 
-  return scored[0]?.score >= 45 ? scored[0].item : items[0] || null
+  return scored[0]?.score >= 45 ? scored[0].item : null
 }
 
 async function mapWithConcurrency(items, limit, mapper) {
@@ -208,7 +135,7 @@ export default async function handler(req, res) {
   }
 
   const type = req.query.type === 'novel' ? 'novel' : 'manga'
-  const seeds = rankings[type]
+  const seeds = rankingSeeds(type)
 
   try {
     const found = await mapWithConcurrency(

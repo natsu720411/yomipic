@@ -8,11 +8,18 @@ import { seoPages,homeSeo,publicSeoForPath,canonicalPath,publicSeoForSeries } fr
 import { normalizeDiscovery } from '../src/discovery.js'
 import sitemap from '../api/sitemap.js'
 import {editorialLandingRows,preferredLandingWorks} from '../seo-static-data.js'
-import {editorialGuides} from '../seo-editorial.js'
+import {editorialGuides,mangaEditions} from '../seo-editorial.js'
+import {initialRankingWorks,rankingSeeds} from '../ranking-data.js'
+import featured from '../api/featured.js'
+import {staticSeoItems} from '../seo-static-data.js'
 
 test('compact catalogue preserves all consumed bibliographic fields and source links',()=>{
  const {records}=JSON.parse(fs.readFileSync(new URL('../manga-catalog-madb-source.json',import.meta.url)))
- const expanded=expandBibliography(compactBibliography(records))
+ const compact=compactBibliography(records,mangaCatalog)
+ const expanded=expandBibliography(compact,mangaCatalog)
+ assert.ok(compact.every(row=>Number.isInteger(row[0])))
+ assert.ok(JSON.stringify(compact).length<JSON.stringify(compactBibliography(records)).length)
+ assert.deepEqual(expandBibliography(compactBibliography(records)),expanded)
  assert.equal(records.length,964)
  assert.equal(expanded.length,records.length)
  for(let i=0;i<records.length;i++)for(const key of ['title','sourceTitle','author','publisher','firstPublicationYear','sourceUrl','editorialGenre','editorialIntroduction'])assert.deepEqual(expanded[i][key]||null,records[i][key]||null,key+': '+records[i].title)
@@ -116,4 +123,45 @@ test('GA4 page views target the existing ID, canonicalize routes and deduplicate
  assert.equal(pageViews.length,2)
  assert.ok(pageViews.every(e=>e[2].send_to===GA4_MEASUREMENT_ID))
  assert.ok(!JSON.stringify(events).includes('personal'))
+})
+
+test('offline ranking, static SEO and featured API share all 30 seeds per type',()=>{
+ for(const type of ['manga','novel']){
+  const offline=initialRankingWorks(type),seeds=rankingSeeds(type)
+  assert.equal(offline.length,30)
+  assert.equal(new Set(offline.map(w=>w.title)).size,30)
+  assert.deepEqual(offline.map(w=>[w.title,w.author]),staticSeoItems['ranking/'+type])
+  assert.deepEqual(offline.map(w=>w.baselineScore),seeds.map(w=>w.baseline))
+  assert.ok(offline.every((w,i)=>w.seeded&&w.seedRank===i+1&&w.type===type))
+ }
+})
+test('featured API retains candidates but rejects unrelated title or wrong-author covers',async t=>{
+ const old=process.env.GOOGLE_BOOKS_API_KEY
+ process.env.GOOGLE_BOOKS_API_KEY='test-key'
+ t.after(()=>{if(old===undefined)delete process.env.GOOGLE_BOOKS_API_KEY;else process.env.GOOGLE_BOOKS_API_KEY=old})
+ t.mock.method(globalThis,'fetch',async (url)=>{
+  const query=new URL(url).searchParams.get('q')
+  const match=query.includes('薬屋のひとりごと')
+  const wrongAuthor=query.includes('葬送のフリーレン')
+  return {ok:true,json:async()=>({items:[{id:'incorrect',volumeInfo:{title:wrongAuthor?'葬送のフリーレン':'無関係な本',authors:['別の作者'],imageLinks:{thumbnail:'https://example.com/wrong.jpg'}}},...(match?[{id:'correct',volumeInfo:{title:'薬屋のひとりごと 1',authors:['日向夏'],imageLinks:{thumbnail:'https://example.com/correct.jpg'}}}]:[])]})}
+ })
+ let body,status
+ const res={setHeader(){},status(n){status=n;return this},json(value){body=value;return this}}
+ await featured({method:'GET',query:{type:'manga'}},res)
+ assert.equal(status,200)
+ assert.deepEqual(body.items.map(w=>w.title),rankingSeeds('manga').map(w=>w.title))
+ assert.equal(body.items[0].sourceId,'correct')
+ assert.equal(body.items[1].sourceId,'')
+ assert.ok(body.items.slice(1).every(w=>!w.sourceId&&!w.image))
+})
+test('Kusuriya page differentiates two official manga editions, without asserting a shared volume count',()=>{
+ const page=publicSeoForSeries('manga','薬屋のひとりごと')
+ const editions=mangaEditions[page.workTitle]
+ assert.match(page.title,/漫画版2種類/)
+ assert.equal(page.volumes,undefined)
+ assert.equal(editions.length,2)
+ assert.ok(editions[0][2].startsWith('https://magazine.jp.square-enix.com/'))
+ assert.ok(editions[1][2].startsWith('https://sundaygx.com/'))
+ assert.ok(editions[0][1].includes('ねこクラゲ'))
+ assert.ok(editions[1][1].includes('倉田三ノ路'))
 })
