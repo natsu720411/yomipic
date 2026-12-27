@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { analyticsPage, safeSearchFields } from './analytics.js'
+import { analyticsPage, safeSearchFields, trackGa4PageView, GA4_MEASUREMENT_ID } from './analytics.js'
 import { homeSeo, publicSeoForPath, publicSeoForSeries, canonicalPath, seriesPages } from '../seo-pages.js'
 import { editorialLandingRows, preferredLandingWorks } from '../seo-static-data.js'
+import { editorialGuide } from '../seo-editorial.js'
 import { expandBibliography, buildTagIndex, pickerOptions } from './catalog-index.js'
 import { matchingWorks, estimatedTotal, groupEditions } from './discovery.js'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
@@ -926,6 +927,7 @@ export default function App() {
   const [savingId, setSavingId] = useState('')
   const [deviceId] = useState(() => getDeviceId())
   const [liveResults, setLiveResults] = useState([])
+  const [showExtraLandingResults,setShowExtraLandingResults]=useState(false)
   const [liveLoading, setLiveLoading] = useState(false)
   const [liveError, setLiveError] = useState('')
   const [hasSearched, setHasSearched] = useState(false)
@@ -1956,18 +1958,14 @@ export default function App() {
     if (typeof window.gtag !== 'function') return
 
     const pageLocation = window.location.href
-    if (lastTrackedPage.current === pageLocation) return
-    lastTrackedPage.current = pageLocation
-
-    const known = Boolean(publicSeoForPath(window.location.pathname))
-    const fields=analyticsPage(pageLocation,document.title,known)
-    window.gtag('set',fields)
-    window.gtag('event','page_view',fields)
+    const publicPage = publicSeoForPath(window.location.pathname)
+    const fields=analyticsPage(pageLocation,document.title,Boolean(publicPage),publicPage?canonicalPath(publicPage):undefined)
+    lastTrackedPage.current=trackGa4PageView(window.gtag,fields,lastTrackedPage.current)
   }, [detailWork, pageRoute, hasSearched, query, type])
 
   const trackEvent = (name, params = {}) => {
     if (typeof window.gtag !== 'function') return
-    window.gtag('event', name, params)
+    window.gtag('event', name, {...params,send_to:GA4_MEASUREMENT_ID})
   }
 
   const toggleCompare = (work) => {
@@ -2395,6 +2393,7 @@ export default function App() {
     }
 
     setHasSearched(true)
+    setShowExtraLandingResults(false)
     setLiveLoading(true)
     setLiveError('')
 
@@ -2533,6 +2532,15 @@ export default function App() {
     window.addEventListener('popstate', loadRoute)
     return () => window.removeEventListener('popstate', loadRoute)
   }, [])
+
+  const editorialPath=pageRoute.kind==='theme'&&pageRoute.topic
+    ? 'theme/'+pageRoute.topic.type+'/'+pageRoute.topic.slug
+    : pageRoute.kind==='guide'&&pageRoute.guide
+      ? 'guide/'+pageRoute.guide.type+'/'+pageRoute.guide.slug : ''
+  const activeEditorial=editorialGuide(editorialPath)
+  const selectedResults=activeEditorial?liveResults.filter(work=>work.editorial):liveResults
+  const showSelected=activeEditorial&&selectedResults.length>0&&!showExtraLandingResults
+  const displayedResults=showSelected?selectedResults:liveResults
 
   return (
     <div className="app-shell">
@@ -2941,6 +2949,23 @@ export default function App() {
           </nav>
         )}
 
+        {activeEditorial && (
+          <section className="content-section editorial-reading-guide" data-editorial-guide={editorialPath} aria-labelledby="editorial-reading-title">
+            <h2 id="editorial-reading-title">読みたい内容から選ぶ3作品</h2>
+            <p>{activeEditorial.intro}</p>
+            <div className="editorial-pick-grid">
+              {activeEditorial.picks.map(([title,reason])=>{
+                const known=publicSeoForSeries(pageRoute.type,title)
+                return <div key={title}><strong>{known?<a href={canonicalPath(known)}>{title}</a>:title}</strong><p>{reason}</p></div>
+              })}
+            </div>
+            <small>好みに合わせてヨミピクが選んだ候補です。売上順ではありません。</small>
+            <nav aria-label="関連するテーマ" className="editorial-related">
+              {activeEditorial.related.map(([path,label])=><a key={path} href={'/'+path}>{label}<ChevronRight size={14}/></a>)}
+            </nav>
+          </section>
+        )}
+
         {hasSearched && (
           <section className="content-section search-results-section" id="search-results">
             <div className="section-top">
@@ -2954,7 +2979,7 @@ export default function App() {
                       ? pageRoute.guide.description
                       : `${searchPageLabel(query, type)}の実在作品を検索しています。気になる作品は感想・評価や「読みたい」数を確認して、本棚に保存できます。`}
                 </p>
-                <small className="search-source-note">書籍情報はGoogle Booksのデータを利用しています。</small>
+                <small className="search-source-note">{activeEditorial?'ヨミピクの選定作品を優先表示。書籍情報はGoogle Booksも利用しています。':'書籍情報はGoogle Booksのデータを利用しています。'}</small>
               </div>
               <div className="type-switch" role="tablist" aria-label="検索する作品タイプ">
                 <button
@@ -2982,7 +3007,7 @@ export default function App() {
               </div>
             ) : liveResults.length ? (
               <><div role="status">{liveLoading?'登録作品を先に表示しています。外部書籍も検索中…':liveError}</div><div className="ranking-grid">
-                {liveResults.map((work) => {
+                {displayedResults.map((work) => {
                   const id = dbWorkId(work)
                   return (
                     <ResultCard
@@ -3000,7 +3025,9 @@ export default function App() {
                     />
                   )
                 })}
-              </div></>
+              </div>
+              {activeEditorial&&selectedResults.length>0&&selectedResults.length<liveResults.length&&<button type="button" className="ghost-button" aria-expanded={showExtraLandingResults} onClick={()=>setShowExtraLandingResults(v=>!v)}>{showExtraLandingResults?'選定作品だけ表示':'その他の検索候補も表示（'+(liveResults.length-selectedResults.length)+'件）'}</button>}
+              </>
             ) : (
               <div className="search-zero-state">
                 <div className="search-status">
@@ -3028,14 +3055,14 @@ export default function App() {
               </div>
             )}
 
-            {pageRoute.kind === 'theme' && pageRoute.topic && (
+            {!activeEditorial && pageRoute.kind === 'theme' && pageRoute.topic && (
               <div className="theme-explainer">
                 <h3>{pageRoute.topic.label}を探すときのポイント</h3>
                 <p>{pageRoute.topic.description} ヨミピクでは、作品名だけでなく感想や「読みたい」数も一緒に見られるので、次に読む候補を比較しやすくしています。</p>
               </div>
             )}
 
-            {pageRoute.kind === 'guide' && pageRoute.guide && (
+            {!activeEditorial && pageRoute.kind === 'guide' && pageRoute.guide && (
               <div className="theme-explainer">
                 <h3>{pageRoute.guide.type === 'manga' && pageRoute.guide.slug === 'completed' ? '完結漫画を選ぶポイント' : `${pageRoute.guide.label}の選び方`}</h3>
                 <p>{pageRoute.guide.type === 'manga' && pageRoute.guide.slug === 'completed'

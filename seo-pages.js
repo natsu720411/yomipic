@@ -1,3 +1,4 @@
+import { editorialGuide } from './seo-editorial.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
@@ -111,7 +112,10 @@ export const seoPages = [
   { path: 'guide/novel/college', title: '大学生におすすめの小説｜ヨミピク', description: '青春、将来、人間関係、自分らしさなど、大学生が共感しやすい小説を紹介します。' },
   { path: 'guide/novel/short', title: '短く読める小説おすすめ｜短編・読みやすい作品｜ヨミピク', description: '短編集や比較的コンパクトな作品を中心に、すきま時間でも楽しみやすい小説を紹介します。' },
   ...seriesPages,
-]
+].map(page => {
+  const guide=editorialGuide(page.path)
+  return guide ? {...page,title:guide.title,description:guide.intro,modified:'2026-12-27'} : page
+})
 
 // A series title is one URL segment, even if it contains a slash.
 export function canonicalPath(page) {

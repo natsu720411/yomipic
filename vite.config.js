@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { staticSeoItems } from './seo-static-data.js'
+import { editorialGuide } from './seo-editorial.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
@@ -192,7 +193,9 @@ function staticSeoPages() {
         const itemList = items.length
           ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => {const known=bookByTitle.get(title);const completed=pageType(page)==='manga'?completedByTitle.get(title):null;author=author||known?.author||'';note=note||(completed?completed.volumes+'・'+completed.category+'。'+completed.note:'');return `<li><strong>${indexedSeries.has(`series/${pageType(page)}/${title}`) ? `<a href="/series/${pageType(page)}/${encodeURIComponent(title)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`}).join('')}</ol></section>`
           : ''
-        const related = relatedLinks(page)
+        const editorial=editorialGuide(page.path)
+        const editorialSection=editorial ? `<section data-editorial-guide="${escapeHtml(page.path)}" style="margin-top:24px;padding:18px;border:1px solid #e9e4ef;border-radius:16px"><h2 style="font-size:22px;margin:0 0 12px">読みたい内容から選ぶ3作品</h2><ul style="line-height:1.7;padding-left:20px">${editorial.picks.map(([title,reason])=>{const book=bookByTitle.get(title);return `<li><strong>${book?`<a href="${canonicalPath(book)}">${escapeHtml(title)}</a>`:escapeHtml(title)}</strong>：${escapeHtml(reason)}</li>`}).join('')}</ul><p>好みに合わせてヨミピクが選んだ候補です。売上順ではありません。</p><h3>関連するテーマ</h3><ul>${editorial.related.map(([path,label])=>`<li><a href="/${escapeHtml(path)}">${escapeHtml(label)}</a></li>`).join('')}</ul></section>` : ''
+        const related = relatedLinks(page).filter(([url])=>!editorial?.related.some(([path])=>url==='/'+path))
           .map(([href, label]) => `<a href="${href}" style="display:inline-block;color:#6d28d9;font-weight:700;margin:0 14px 10px 0">${escapeHtml(label)}</a>`)
           .join('')
         const extraCopy = page.path === 'guide/manga/completed'
@@ -263,7 +266,8 @@ function staticSeoPages() {
             <p style="margin:0 0 10px;color:#7c3aed;font-weight:800;font-size:13px">ヨミピク</p>
             <h1 style="margin:0 0 18px;font-size:clamp(32px,6vw,54px);line-height:1.2">${escapeHtml(fallbackTitle)}</h1>
             <p style="margin:0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(page.description)}</p>
-            <p style="margin:14px 0 0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(extraCopy)}</p>
+            ${editorial?'':`<p style="margin:14px 0 0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(extraCopy)}</p>`}
+            ${editorialSection}
             ${itemList}
             ${completedSupport}
             ${seriesSupport}

@@ -1,3 +1,4 @@
+import { GA4_MEASUREMENT_ID } from './analytics.js'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './styles.css'
@@ -109,6 +110,7 @@ if (!window.__yomipicHistoryEnhanced) {
 function reportWebVital(name, value) {
   if (typeof window.gtag !== 'function' || !Number.isFinite(value)) return
   window.gtag('event', 'web_vital', {
+    send_to: GA4_MEASUREMENT_ID,
     metric_name: name,
     metric_value: Math.round(value * 1000) / 1000,
     event_category: 'Web Vitals',
