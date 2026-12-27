@@ -1,5 +1,5 @@
-const CACHE_NAME = 'yomipic-v5'
-const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest']
+const CACHE_NAME = 'yomipic-v6'
+const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest' /* BUILD_ASSETS */]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)))

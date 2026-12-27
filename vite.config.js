@@ -2,115 +2,13 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { staticSeoItems } from './seo-static-data.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
-const baseSeriesPages = [
-  ['manga', 'キングダム', '原泰久'],
-  ['manga', '葬送のフリーレン', '山田鐘人'],
-  ['manga', 'ONE PIECE', '尾田栄一郎'],
-  ['manga', 'メダリスト', 'つるまいかだ'],
-  ['manga', 'ブルーロック', '金城宗幸'],
-  ['manga', '呪術廻戦', '芥見下々'],
-  ['manga', '薫る花は凛と咲く', '三香見サカ'],
-  ['manga', 'SPY×FAMILY', '遠藤達哉'],
-  ['manga', '薬屋のひとりごと', '日向夏'],
-  ['manga', 'ダンダダン', '龍幸伸'],
-  ['novel', 'プロジェクト・ヘイル・メアリー', 'アンディ・ウィアー'],
-  ['novel', '変な地図', '雨穴'],
-  ['novel', 'わたしの幸せな結婚', '顎木あくみ'],
-  ['novel', '成瀬は都を駆け抜ける', '宮島未奈'],
-  ['novel', '爆弾', '呉勝浩'],
-  ['novel', '国宝', '吉田修一'],
-  ['novel', 'カフネ', '阿部暁子'],
-  ['novel', '方舟', '夕木春央'],
-  ['novel', '十角館の殺人', '綾辻行人'],
-  ['novel', '三体', '劉慈欣'],
-].map(([type, title, author]) => ({
-  path: `series/${type}/${title}`,
-  title: `${title}の感想・評価｜ヨミピク`,
-  description: `${title}${author ? `（${author}）` : ''}の感想・評価をチェック。巻ごとの反応を作品タイトル単位にまとめ、レビューや「読みたい」数から次に読む作品を探せます。`,
-  type,
-  workTitle: title,
-  author,
-}))
-
-const seriesPages = [
-  ...baseSeriesPages,
-  ...completedMangaPicks.map((work) => ({
-    path: `series/manga/${work.title}`,
-    title: `${work.title}｜${work.volumes}・完結・感想・似ている漫画｜ヨミピク`,
-    description: `${work.title}（${work.author}）は${work.volumes}の完結漫画。${work.category}。${work.note} 感想・評価や似ている漫画も確認できます。`,
-    type: 'manga',
-    workTitle: work.title,
-    author: work.author,
-    category: work.category,
-    volumes: work.volumes,
-    note: work.note,
-    volumeNote: work.volumeNote || '',
-    relatedTitles: completedMangaPicks
-      .filter((other) => other.title !== work.title && other.category === work.category)
-      .slice(0, 4)
-      .map((other) => other.title),
-  })),
-].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index)
-
-const legacyMangaThemeSlugs = new Set(['romance','youth','fantasy','mystery','emotional','isekai','sports','horror'])
-const catalogThemePages = [...mangaCatalogGroups, ...mangaDiscoveryThemes]
-  .filter((group) => group.slug !== 'archive-unclassified' && !legacyMangaThemeSlugs.has(group.slug))
-  .map((group) => ({
-    path: `theme/manga/${group.slug}`,
-    title: `${group.label}おすすめ漫画｜人気・定番作品｜ヨミピク`,
-    description: `${group.label}の漫画を${group.titles.length}作品から探せます。作品ページ・感想・「読みたい」につなげて、次に読む漫画を選べます。`,
-    modified: group.combinedFrom?'2026-12-27':'2026-12-05',
-  }))
-
-const seoPages = [
-  {
-    path: 'ranking/manga',
-    title: '漫画おすすめランキング2026｜TOP30＋注目候補100作品｜ヨミピク',
-    description: `2026年のおすすめ漫画TOP30に加え、${mangaCatalog.length}作品のカタログから31〜100位の注目候補も掲載。完結漫画や${mangaCatalogGroups.filter(g=>g.slug!=='archive-unclassified').length}ジャンルから次に読む作品を探せます。`,
-    modified: '2026-11-24',
-  },
-  {
-    path: 'ranking/novel',
-    title: '小説人気ランキング30選｜おすすめ作品・感想｜ヨミピク',
-    description: '小説の人気作品を30位までタイトル単位で紹介。公開ランキング・販売動向を参考にした初期順位へ、ヨミピク内の「読みたい」と感想を反映しています。',
-  },
-  { path: 'theme/manga/romance', title: '恋愛漫画おすすめ・人気作品｜ヨミピク', description: '胸キュンから大人の恋まで、定番の恋愛漫画を中心に紹介。感想や「読みたい」数も見ながら次に読む作品を探せます。' },
-  { path: 'theme/manga/youth', title: '青春漫画おすすめ・人気作品｜ヨミピク', description: '学校、友情、部活、成長を描く青春漫画の定番作品を紹介。感想や「読みたい」数も確認できます。' },
-  { path: 'theme/manga/fantasy', title: 'ファンタジー漫画おすすめ・人気作品｜ヨミピク', description: '冒険や魔法、異世界など世界観を楽しめるファンタジー漫画の定番作品を紹介します。' },
-  { path: 'theme/manga/mystery', title: 'ミステリー漫画おすすめ・人気作品｜ヨミピク', description: '謎解き、事件、サスペンスを楽しめるミステリー漫画の人気・定番作品を紹介します。' },
-  { path: 'theme/manga/emotional', title: '泣ける漫画おすすめ・感動作品｜ヨミピク', description: '家族、友情、別れ、成長を描いた心に残る泣ける漫画・感動漫画を探せます。' },
-  { path: 'theme/manga/isekai', title: '異世界漫画おすすめ・人気作品｜ヨミピク', description: '転生・召喚・異世界冒険など、人気の異世界漫画・定番作品を中心に紹介します。' },
-  { path: 'theme/manga/sports', title: 'スポーツ漫画おすすめ・人気作品｜ヨミピク', description: 'バレー、サッカー、バスケなど、熱いスポーツ漫画の人気・定番作品を紹介します。' },
-  { path: 'theme/manga/horror', title: 'ホラー漫画おすすめ・人気作品｜ヨミピク', description: '怪異、都市伝説、心理ホラーなど、怖くて続きが気になるホラー漫画を探せます。' },
-  ...catalogThemePages,
-  { path: 'theme/novel/romance', title: '恋愛小説おすすめ・人気作品｜ヨミピク', description: '切ない恋から温かな恋愛まで、読み継がれる恋愛小説の人気・定番作品を紹介します。' },
-  { path: 'theme/novel/youth', title: '青春小説おすすめ・人気作品｜ヨミピク', description: '学生生活、友情、成長を描いた青春小説の人気・定番作品を紹介します。' },
-  { path: 'theme/novel/mystery', title: 'ミステリー小説おすすめ・人気作品｜ヨミピク', description: '本格推理からサスペンスまで、人気のミステリー小説・定番作品を紹介します。' },
-  { path: 'theme/novel/fantasy', title: 'ファンタジー小説おすすめ・人気作品｜ヨミピク', description: '壮大な世界観や不思議な物語を楽しめるファンタジー小説の人気・定番作品を紹介します。' },
-  { path: 'theme/novel/emotional', title: '泣ける小説おすすめ・感動作品｜ヨミピク', description: '読後に余韻が残る、感動や人とのつながりを描いた泣ける小説を探せます。' },
-  { path: 'theme/novel/sf', title: 'SF小説おすすめ・人気作品｜ヨミピク', description: '宇宙、未来、科学をテーマにした国内外の人気SF小説・定番作品を紹介します。' },
-  { path: 'theme/novel/horror', title: 'ホラー小説おすすめ・人気作品｜ヨミピク', description: '怪談、心理恐怖、異常な日常を描く人気ホラー小説・定番作品を紹介します。' },
-  { path: 'theme/novel/historical', title: '歴史小説おすすめ・人気作品｜ヨミピク', description: '戦国・幕末など歴史の人物や時代を描いた人気の歴史小説・定番作品を紹介します。' },
-  { path: 'guide/manga/completed', title: '完結漫画おすすめランキング100選｜全巻数・ジャンル別【2026年】｜ヨミピク', description: '漫画のおすすめを完結作品から探したい人へ。完結漫画100作品を巻数・ジャンルから比較。迷ったら3作品、早見表、大人向け・短め特集にも対応。', modified: '2026-12-02' },
-  ...completedIntentGuides.map((guide) => ({
-    path: `guide/manga/${guide.slug}`,
-    title: guide.seoTitle,
-    description: guide.metaDescription,
-    modified: '2026-12-02',
-  })),
-  { path: 'guide/manga/binge', title: '一気読みしたい漫画おすすめ｜ヨミピク', description: '続きが気になって止まりにくい、テンポよく読み進めやすい漫画を中心に紹介します。' },
-  { path: 'guide/manga/college', title: '大学生におすすめの漫画｜ヨミピク', description: '進路、人間関係、挑戦や成長など、大学生にも刺さりやすいテーマの漫画を紹介します。' },
-  { path: 'guide/manga/short', title: '短く読める漫画おすすめ｜少ない巻数・短編作品｜ヨミピク', description: '少ない巻数や短編で読み切りやすく、初めてでも手に取りやすい漫画を紹介します。' },
-  { path: 'guide/novel/bedtime', title: '寝る前に読みたい小説おすすめ｜ヨミピク', description: '寝る前の静かな時間に読みやすい、やさしい余韻や落ち着いた物語の小説を紹介します。' },
-  { path: 'guide/novel/binge', title: '一気読みしたい小説おすすめ｜ヨミピク', description: '展開が気になり、ページをめくる手が止まりにくい小説を中心に紹介します。' },
-  { path: 'guide/novel/college', title: '大学生におすすめの小説｜ヨミピク', description: '青春、将来、人間関係、自分らしさなど、大学生が共感しやすい小説を紹介します。' },
-  { path: 'guide/novel/short', title: '短く読める小説おすすめ｜短編・読みやすい作品｜ヨミピク', description: '短編集や比較的コンパクトな作品を中心に、すきま時間でも楽しみやすい小説を紹介します。' },
-  ...seriesPages,
-]
+import { homeSeo, seoPages, seriesPages } from './seo-pages.js'
+import { compactBibliography } from './src/catalog-index.js'
 
 function escapeHtml(value) {
   return String(value)
@@ -152,6 +50,21 @@ function relatedLinks(page) {
   return [...new Map(links.filter(([href])=>href!==`/${page.path}`).map(row=>[row[0],row])).values()]
 }
 
+function compactCatalogPlugin() {
+  const id='virtual:yomipic-bibliography'
+  return {
+    name:'yomipic-compact-bibliography',
+    resolveId(source){if(source===id)return '\0'+id},
+    load(source){
+      if(source!=='\0'+id)return
+      const filename=path.resolve('manga-catalog-madb-source.json')
+      this.addWatchFile(filename)
+      const data=JSON.parse(fs.readFileSync(filename,'utf8'))
+      return 'export default '+JSON.stringify(compactBibliography(data.records))
+    }
+  }
+}
+
 function staticSeoPages() {
   return {
     name: 'yomipic-static-seo-pages',
@@ -176,9 +89,15 @@ function staticSeoPages() {
       if (!fs.existsSync(indexPath)) return
 
       const baseHtml = fs.readFileSync(indexPath, 'utf8')
+        .replace(/<title>.*?<\/title>/s,`<title>${escapeHtml(homeSeo.title)}</title>`)
+        .replace(/<meta\s+name="description"[\s\S]*?\/>/i,`<meta name="description" content="${escapeHtml(homeSeo.description)}" />`)
+        .replace(/<meta\s+property="og:title"[^>]*>/i,`<meta property="og:title" content="${escapeHtml(homeSeo.title)}" />`)
+        .replace(/<meta\s+property="og:description"[\s\S]*?>/i,`<meta property="og:description" content="${escapeHtml(homeSeo.description)}" />`)
+        .replace(/<meta\s+name="twitter:title"[^>]*>/i,`<meta name="twitter:title" content="${escapeHtml(homeSeo.title)}" />`)
+        .replace(/<meta\s+name="twitter:description"[\s\S]*?>/i,`<meta name="twitter:description" content="${escapeHtml(homeSeo.description)}" />`)
 
       const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
-      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>次に読む漫画を30秒で探す｜ヨミピク</h1><p>${mangaCatalog.length}作品・${slugs.filter(s=>s!=='archive-unclassified').length}種類のジャンルとテーマから漫画を探せます。完結漫画、巻数別の特集、無料の3問診断で次に読む作品を選べます。</p><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
+      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
       const indexedSeries = new Set(seriesPages.map(page=>page.path))
       for (const page of seoPages) {
@@ -252,7 +171,7 @@ function staticSeoPages() {
           .replace(/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${url}" />`)
           .replace(
             '</head>',
-            `${jsonLd.map((data) => `    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('\n')}\n  </head>`
+            `${jsonLd.map((data) => `    <script type="application/ld+json"${data["@type"]==="BreadcrumbList"?' id="yomipic-breadcrumb-jsonld"':data["@type"]==="ItemList"?' id="yomipic-list-jsonld"':' id="yomipic-page-jsonld"'}>${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('\n')}\n  </head>`
           )
 
         const fallbackTitle = breadcrumbLabel
@@ -316,6 +235,7 @@ function staticSeoPages() {
             <h2 style="font-size:20px;margin:0 0 10px">この漫画に関連する特集</h2>
             <p style="line-height:1.9">${seriesThemes.map(group => `<a href="/theme/manga/${group.slug}" style="margin-right:12px">${escapeHtml(group.label)}</a>`).join('')}</p>
           </section>` : ''
+        const verifiedSeriesSupport = page.workTitle==='SPY×FAMILY' ? `<section style="margin-top:24px"><h2>SPY×FAMILYが好きな人の漫画選び</h2><p>ヨミピクではコメディ、家族、実力を隠す主人公などの編集タグを付けています。<a href="/theme/manga/family">家族漫画</a>、<a href="/theme/manga/hidden-power">実力を隠す主人公の漫画</a>から関連作品を探せます。<a href="https://spy-family.net/tvseries/" rel="noopener noreferrer">公式アニメ情報</a>も確認できます。</p></section>` : ''
         const seriesSupport = page.volumes
           ? `
             <section style="margin-top:30px;padding:22px;border:1px solid #e9e4ef;border-radius:16px">
@@ -336,6 +256,7 @@ function staticSeoPages() {
             ${itemList}
             ${completedSupport}
             ${seriesSupport}
+            ${verifiedSeriesSupport}
             ${seriesThemeLinks}
             <nav aria-label="関連ページ" style="margin-top:38px;padding-top:22px;border-top:1px solid #e9e4ef">
               <strong style="display:block;margin-bottom:12px">関連ページ</strong>
@@ -370,11 +291,24 @@ function staticSeoPages() {
       if(new Set(auditPaths).size!==auditPaths.length)auditIssues.push('Duplicate SEO page paths')
       console.info('[SEO audit] '+auditPaths.length+' pages; '+auditIssues.length+' issues')
       if(auditIssues.length)throw Error(auditIssues.join('; '))
+      // Cache the exact versioned app chunks, including deferred features, so
+      // the first successful installation can also start the app offline.
+      const assets=fs.readdirSync(path.join(dist,'assets')).filter(name=>/\.(js|css)$/.test(name)).sort().map(name=>'/assets/'+name)
+      const version=createHash('sha256').update(assets.join('|')).digest('hex').slice(0,12)
+      const swPath=path.join(dist,'sw.js')
+      fs.writeFileSync(swPath,fs.readFileSync(swPath,'utf8').replace('yomipic-v6','yomipic-v6-'+version).replace(' /* BUILD_ASSETS */',','+assets.map(name=>JSON.stringify(name)).join(',')))
+
 
     },
   }
 }
 
 export default defineConfig({
-  plugins: [react(), staticSeoPages()],
+  plugins: [react(), compactCatalogPlugin(), staticSeoPages()],
+  build: { manifest:true, rollupOptions: { output: {
+    manualChunks(id) {
+      if(id.includes('node_modules/react')||id.includes('node_modules/scheduler'))return 'react-vendor'
+      if(id.includes('manga-catalog-data.js')||id.includes('completed-manga-data.js')||id.includes('virtual:yomipic-bibliography'))return 'catalog-data'
+    }
+  } } },
 })

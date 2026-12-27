@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { analyticsPage } from './analytics.js'
 import { BookOpen, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react'
 
 const pages = {
@@ -17,6 +18,7 @@ const pages = {
 }
 
 function Meta({ path, page }) {
+  const lastTracked=useRef('')
   useEffect(() => {
     const origin = 'https://yomipic.vercel.app'
     const title = `${page.title}｜ヨミピク`
@@ -43,12 +45,11 @@ function Meta({ path, page }) {
     }
     canonical.href = `${origin}${path}`
 
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'page_view', {
-        page_title: title,
-        page_location: window.location.href,
-        page_path: `${window.location.pathname}${window.location.search}`,
-      })
+    if (typeof window.gtag === 'function' && lastTracked.current!==path) {
+      lastTracked.current=path
+      const fields=analyticsPage(window.location.href,title,true)
+      window.gtag('set',fields)
+      window.gtag('event','page_view',fields)
     }
   }, [path, page])
 

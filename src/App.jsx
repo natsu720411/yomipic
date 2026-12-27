@@ -1,13 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import DiscoveryPanel from './DiscoveryPanel.jsx'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { analyticsPage, safeSearchFields } from './analytics.js'
+import { homeSeo, publicSeoForPath } from '../seo-pages.js'
+import { expandBibliography, buildTagIndex, pickerOptions } from './catalog-index.js'
 import { matchingWorks, estimatedTotal, groupEditions } from './discovery.js'
 import { completedMangaPicks, completedIntentGuides } from '../completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from '../manga-catalog-data.js'
-import madbBibliography from '../manga-catalog-madb-source.json'
+import compactRows from 'virtual:yomipic-bibliography'
+const madbBibliography={records:expandBibliography(compactRows)}
 
 const archiveSlug = 'archive-unclassified'
 const madbByTitle = new Map(madbBibliography.records.map(row => [row.title, row]))
 const classifiedGroups = mangaCatalogGroups.filter(group => group.slug !== archiveSlug)
+const tagIndex=buildTagIndex([...classifiedGroups,...mangaDiscoveryThemes])
+const knownSearchTerms=new Set([...mangaCatalog.map(w=>w.title),...mangaCatalogGroups.map(g=>g.label),...mangaDiscoveryThemes.map(g=>g.label)])
+const DiscoveryPanel=lazy(()=>import('./DiscoveryPanel.jsx'))
+function DeferredDiscovery(props) {
+  const anchor=useRef(null)
+  const [ready,setReady]=useState(()=>window.location.hash==='#favorite-discovery')
+  useEffect(()=>{
+    if(ready)return
+    if(!('IntersectionObserver' in window)){setReady(true);return}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setReady(true);observer.disconnect()}
+    },{rootMargin:'400px'})
+    observer.observe(anchor.current)
+    return ()=>observer.disconnect()
+  },[ready])
+  return <div id="favorite-discovery" ref={anchor}>
+    {ready?<Suspense fallback={<p role="status">おすすめ機能を準備しています…</p>}><DiscoveryPanel {...props}/></Suspense>:<button type="button" className="ghost-button" onClick={()=>setReady(true)}>好きな漫画からおすすめを探す</button>}
+  </div>
+}
 import {
   BookOpen,
   Search,
@@ -868,6 +890,7 @@ export default function App() {
   const [excludedTags,setExcludedTags]=useState([])
   const [adaptationFilter,setAdaptationFilter]=useState('all')
   const [libraryTitle,setLibraryTitle]=useState('')
+  const [librarySearch,setLibrarySearch]=useState('')
   const [libraryFolderFilter,setLibraryFolderFilter]=useState('')
   const [catalogueView,setCatalogueView]=useState('covers')
   const [catalogueGroup, setCatalogueGroup] = useState('all')
@@ -989,6 +1012,7 @@ export default function App() {
     const popular = popularByKey.get(key)
     const bibliography = madbByTitle.get(work.title)
     const volumeCount = completedVolumeCount(completed || {})
+    const workTags=tagIndex.get(work.title)||[]
     return {
       ...work,
       id: `catalog-${index}`,
@@ -1001,11 +1025,12 @@ export default function App() {
       completed: Boolean(completed),
       note: completed?.note || (bibliography ? '公開書誌から登録した漫画シリーズです。ジャンルは編集分類がある場合のみ表示し、完結状況は確認済み情報に限ります。' : `${work.category}から選べるヨミピク登録作品です。作品ページで書影や書籍情報を確認できます。`),
       catalogIndex: index,
-      tags: [...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.slug),
-      searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || bibliography?.author || ''} ${bibliography?.sourceTitle || ''} ${bibliography?.publisher || ''} ${work.category} ${[...classifiedGroups,...mangaDiscoveryThemes].filter(group=>group.titles.includes(work.title)).map(group=>group.label).join(' ')}`),
+      tags: workTags.map(group=>group.slug),
+      searchText: normalizeSearchText(`${work.title} ${completed?.author || popular?.author || bibliography?.author || ''} ${bibliography?.sourceTitle || ''} ${bibliography?.publisher || ''} ${work.category} ${workTags.map(group=>group.label).join(' ')}`),
     }
   }) }, [])
 
+  const libraryOptions=useMemo(()=>pickerOptions(catalogueWorks,librarySearch,libraryTitle,normalizeSearchText),[catalogueWorks,librarySearch,libraryTitle])
   const blockedTitles=useMemo(()=>new Set(catalogueWorks.filter(w=>readSeriesKeys.has(seriesKey('manga',w.title))||['読了','中断'].includes(readingProgress[seriesKey('manga',w.title)]?.status)).map(w=>w.title)),[catalogueWorks,readSeriesKeys,readingProgress])
   const similarTagNames=useMemo(()=>new Map([...classifiedGroups,...mangaDiscoveryThemes].map(g=>[g.slug,g.label])),[])
   const filteredCatalogueWorks = useMemo(() => {
@@ -1696,8 +1721,8 @@ export default function App() {
 
   useEffect(() => {
     const origin = 'https://yomipic.vercel.app'
-    const homeTitle = '漫画おすすめ2026｜3問診断・完結/巻数から30秒で選ぶ｜ヨミピク'
-    const homeDescription = '次に読む漫画を30秒で決めたい人へ。3問の漫画診断、人気ランキング、完結漫画、全巻数、ジャンル、最大3作品の比較からおすすめを探せます。'
+    const homeTitle = homeSeo.title
+    const homeDescription = homeSeo.description
     const searchLabel = query ? searchPageLabel(query, type) : ''
     const rankingLabel = pageRoute.type === 'novel' ? '小説' : '漫画'
     const rankingDescription = pageRoute.type === 'manga'
@@ -1727,8 +1752,9 @@ export default function App() {
       : homeDescription
 
     const isArbitrarySearch = !detailWork && hasSearched && query && pageRoute.kind === 'home'
-    const isThinUnknownSeries = Boolean(seriesName) && !seriesInfo
-    const pageTitle = detailWork
+    const publicSeo = !isArbitrarySearch && publicSeoForPath(window.location.pathname)
+    const isThinUnknownSeries = Boolean(seriesName) && !seriesInfo && !publicSeo
+    let pageTitle = detailWork
       ? `${seriesName}の感想・評価｜ヨミピク`
       : pageRoute.kind === 'ranking'
         ? pageRoute.type === 'manga'
@@ -1746,7 +1772,7 @@ export default function App() {
                 ? `${searchLabel}を探す｜ヨミピク`
                 : homeTitle
 
-    const pageDescription = detailWork
+    let pageDescription = detailWork
       ? seriesDescription
       : pageRoute.kind === 'ranking'
         ? rankingDescription
@@ -1773,6 +1799,8 @@ export default function App() {
               : hasSearched && query
                 ? `${origin}/?q=${encodeURIComponent(query)}&type=${type}`
                 : `${origin}/`
+
+    if(publicSeo){pageTitle=publicSeo.title;pageDescription=publicSeo.description}
 
     const pageImage = seriesInfo?.completed
       ? `${origin}/api/og?title=${encodeURIComponent(seriesName)}&meta=${encodeURIComponent(`${seriesInfo.volumes}｜${seriesInfo.category}`)}`
@@ -1838,6 +1866,10 @@ export default function App() {
         }
       : null
     upsertJsonLd('yomipic-book-jsonld', bookData)
+    upsertJsonLd('yomipic-page-jsonld', publicSeo?.path ? {
+      '@context':'https://schema.org','@type':'WebPage',name:pageTitle,description:pageDescription,url:pageUrl,
+      isPartOf:{'@type':'WebSite',name:'ヨミピク',url:origin+'/'},
+    } : null)
 
     const listWorks = !detailWork && pageRoute.kind === 'ranking'
       ? works.slice(0, 10)
@@ -1903,9 +1935,7 @@ export default function App() {
         : null,
     )
 
-    return () => {
-      document.title = homeTitle
-    }
+
   }, [
     detailWork,
     detailAverage,
@@ -1925,11 +1955,10 @@ export default function App() {
     if (lastTrackedPage.current === pageLocation) return
     lastTrackedPage.current = pageLocation
 
-    window.gtag('event', 'page_view', {
-      page_title: document.title,
-      page_location: pageLocation,
-      page_path: `${window.location.pathname}${window.location.search}`,
-    })
+    const known = Boolean(publicSeoForPath(window.location.pathname))
+    const fields=analyticsPage(pageLocation,document.title,known)
+    window.gtag('set',fields)
+    window.gtag('event','page_view',fields)
   }, [detailWork, pageRoute, hasSearched, query, type])
 
   const trackEvent = (name, params = {}) => {
@@ -2365,7 +2394,7 @@ export default function App() {
     setLiveLoading(true)
     setLiveError('')
 
-    const localMatches = targetType === 'manga' ? (landing?.kind==='theme' && landing.item?.slug ? catalogueWorks.filter(work=>work.tags.includes(landing.item.slug)).slice(0,30) : matchingWorks(catalogueWorks,resolvedTerm,30)).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
+    const localMatches = targetType === 'manga' ? (landing?.kind==='theme' && landing.item?.slug && catalogueWorks.some(work=>work.tags.includes(landing.item.slug)) ? catalogueWorks.filter(work=>work.tags.includes(landing.item.slug)).slice(0,30) : matchingWorks(catalogueWorks,resolvedTerm,30)).map(work=>({...work,id:'catalog-'+encodeURIComponent(work.title),seriesTitle:work.title})) : []
     setLiveResults(localMatches)
     try {
       const exactCatalogMatch = targetType === 'manga' && mangaCatalog.some((work) => normalizeSearchText(work.title) === normalizeSearchText(resolvedTerm))
@@ -2394,8 +2423,7 @@ export default function App() {
       setLiveResults(uniqueSeries)
       if(!uniqueSeries.length)trackEvent('yomipic_search_zero',{content_type:targetType,query_length:term.length})
       trackEvent('yomipic_search', {
-        search_term: term,
-        resolved_search_term: resolvedTerm,
+        ...safeSearchFields(term,resolvedTerm,knownSearchTerms),
         content_type: targetType,
         results_count: uniqueSeries.length,
         cache_hit: Boolean(cached),
@@ -2709,6 +2737,12 @@ export default function App() {
                 <span>💕 ときめきたい</span><strong>恋愛漫画</strong><p>胸キュン・ラブコメ・青春恋愛。</p><ChevronRight size={18} />
               </a>
             </div>
+            <nav className="yp-chips" aria-label="注目の漫画・小説">
+              <a className="ghost-button" href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY・関連漫画</a>
+              <a className="ghost-button" href="/series/manga/SLAM%20DUNK">SLAM DUNK・完結巻数</a>
+              <a className="ghost-button" href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>
+              <a className="ghost-button" href="/theme/manga/hidden-power">実力を隠す主人公</a>
+            </nav>
             <div className="home-trust-row">
               <div><strong>3問</strong><span>漫画おすすめ診断</span></div>
               <div><strong>100</strong><span>完結漫画＋全巻数</span></div>
@@ -2925,7 +2959,7 @@ export default function App() {
               </div>
             </div>
 
-            {liveLoading ? (
+            {liveLoading && !liveResults.length ? (
               <div className="search-status"><LoaderCircle size={28} className="spin" /><p>作品を探しています…</p></div>
             ) : liveError && !liveResults.length ? (
               <div className="search-status error-status">
@@ -2934,7 +2968,7 @@ export default function App() {
                 <p>{liveError}</p><div className="yp-chips">{searchSuggestions.map(work=><a className="ghost-button" key={work.title} href={seriesHref(work)} onClick={e=>{e.preventDefault();openDetail(work)}}>{work.title}</a>)}<a className="ghost-button" href="#manga-catalogue">登録作品を条件で探す</a></div>
               </div>
             ) : liveResults.length ? (
-              <><div role="status">{liveError}</div><div className="ranking-grid">
+              <><div role="status">{liveLoading?'登録作品を先に表示しています。外部書籍も検索中…':liveError}</div><div className="ranking-grid">
                 {liveResults.map((work) => {
                   const id = dbWorkId(work)
                   return (
@@ -3464,7 +3498,7 @@ export default function App() {
         </section>}
 
         <section className="content-section" id="personal-library"><div className="section-top"><div><span className="section-kicker">MY MANGA</span><h2>マイ漫画ノート・Tier表・TOP10</h2><p>記録はこの端末に保存。本棚バックアップに含まれます。</p></div></div>
-          <div className="catalogue-filter-panel"><label>記録する作品<select value={libraryTitle} onChange={e=>setLibraryTitle(e.target.value)}><option value="">作品を選択</option>{catalogueWorks.map(w=><option key={w.title} value={w.title}>{w.title}</option>)}</select></label>
+          <div className="catalogue-filter-panel"><label>記録する作品を検索<input type="search" value={librarySearch} onChange={e=>setLibrarySearch(e.target.value)} placeholder="作品名・作者名（全登録作品から検索）"/></label><label>記録する作品<select value={libraryTitle} onChange={e=>setLibraryTitle(e.target.value)}><option value="">作品を選択</option>{libraryOptions.map(w=><option key={w.title} value={w.title}>{w.title}</option>)}</select></label>
           {libraryTitle&&(()=>{const p=readingProgress[seriesKey('manga',libraryTitle)]||{};return <><label>読書状態<select value={p.status||''} onChange={e=>updateLibrary(libraryTitle,{status:e.target.value})}><option value="">未設定</option>{['積読','読書中','読了','保留','中断'].map(s=><option key={s}>{s}</option>)}</select></label><label>フォルダ<input maxLength={40} value={p.folder||''} onChange={e=>updateLibrary(libraryTitle,{folder:e.target.value})} placeholder="例：異世界、通学用"/></label><label>Tier<select value={p.tier||''} onChange={e=>updateLibrary(libraryTitle,{tier:e.target.value})}><option value="">未設定</option>{['S','A','B','C','D'].map(s=><option key={s}>{s}</option>)}</select></label><label>TOP10の順位<select value={p.rank||0} onChange={e=>{const rank=Number(e.target.value),key=seriesKey('manga',libraryTitle);setReadingProgress(prev=>{const next={...prev};if(rank)for(const k of Object.keys(next))if(k!==key&&next[k]?.rank===rank)next[k]={...next[k],rank:0};next[key]={...next[key],rank};return next})}}>{Array.from({length:11},(_,i)=><option key={i} value={i}>{i?i+'位':'未設定'}</option>)}</select></label><label style={{gridColumn:'1/-1'}}>読書メモ<textarea maxLength={1000} rows={3} value={p.memo||''} onChange={e=>updateLibrary(libraryTitle,{memo:e.target.value})}/></label></>})()}
           </div>
           {libraryEntries.length>0&&<><h3>Tier表</h3><button type="button" className="ghost-button" onClick={()=>savePersonalRankingImage('tier')}>Tier表を画像保存</button>{['S','A','B','C','D'].map(t=><div key={t} className="detail-facts"><strong>{t}</strong>{libraryEntries.filter(w=>readingProgress[seriesKey('manga',w.title)]?.tier===t).map(w=><a key={w.title} href={seriesHref(w)}>{w.title}</a>)}</div>)}<h3>自分のTOP10</h3><button type="button" className="ghost-button" onClick={()=>savePersonalRankingImage('top10')}>TOP10を画像保存</button><ol>{libraryEntries.filter(w=>readingProgress[seriesKey('manga',w.title)]?.rank).sort((a,b)=>readingProgress[seriesKey('manga',a.title)].rank-readingProgress[seriesKey('manga',b.title)].rank).map(w=><li key={w.title} value={readingProgress[seriesKey('manga',w.title)].rank}><a href={seriesHref(w)}>{w.title}</a></li>)}</ol>
@@ -3645,7 +3679,7 @@ export default function App() {
             <div className="detail-guide-links"><a href="/contact?request=1">掲載してほしい漫画をリクエスト</a></div>
             <div className="random-manga-picker"><button className="ghost-button" type="button" onClick={chooseRandomWork}>🎲 条件に合う未読漫画を発見</button>{randomWork && <a href={seriesHref(randomWork)}><strong>{randomWork.title}</strong>（{randomWork.category}）</a>}</div>
             <div className="catalogue-filter-panel">
-              <div style={{gridColumn:'1 / -1'}}><DiscoveryPanel works={catalogueWorks} blocked={blockedTitles} completedOnly={similarCompletedOnly} included={includedTags} excluded={excludedTags} tagNames={similarTagNames} onOpen={openDetail} onSave={saveWork} isSaved={w=>savedSeriesKeys.has(seriesKey(w.type,w.title))} track={trackEvent} compare={toggleCompare} renderCover={w=><CatalogCover work={w}/>}/><label><input type="checkbox" checked={similarCompletedOnly} onChange={e=>setSimilarCompletedOnly(e.target.checked)}/> 好きな漫画からの提案は完結確認済みのみ</label></div>
+              <div style={{gridColumn:'1 / -1'}}><DeferredDiscovery works={catalogueWorks} blocked={blockedTitles} completedOnly={similarCompletedOnly} included={includedTags} excluded={excludedTags} tagNames={similarTagNames} onOpen={openDetail} onSave={saveWork} isSaved={w=>savedSeriesKeys.has(seriesKey(w.type,w.title))} track={trackEvent} compare={toggleCompare} renderCover={w=><CatalogCover work={w}/>}/><label><input type="checkbox" checked={similarCompletedOnly} onChange={e=>setSimilarCompletedOnly(e.target.checked)}/> 好きな漫画からの提案は完結確認済みのみ</label></div>
               <div style={{gridColumn:"1 / -1"}}><details><summary>主人公・設定・世界観で探す（含める／除外）</summary><div className="yp-chips">{['hidden-power','overpowered','school-mind','ranked-school','secret-identity','robots'].map(slug=><button type="button" key={slug} aria-pressed={includedTags.includes(slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(slug)?prev.filter(t=>t!==slug):[...prev,slug]);setExcludedTags(prev=>prev.filter(t=>t!==slug))}}>{similarTagNames.get(slug)}</button>)}</div><div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto'}}>{[...classifiedGroups,...mangaDiscoveryThemes].map(g=><div key={g.slug} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:6}}><span style={{flex:'1 1 120px'}}>{g.label}</span><button type="button" className="ghost-button" aria-pressed={includedTags.includes(g.slug)} onClick={()=>{setIncludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setExcludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{includedTags.includes(g.slug)?'✓ 含める':'含める'}</button><button type="button" className="ghost-button" aria-pressed={excludedTags.includes(g.slug)} onClick={()=>{setExcludedTags(prev=>prev.includes(g.slug)?prev.filter(t=>t!==g.slug):[...prev,g.slug]);setIncludedTags(prev=>prev.filter(t=>t!==g.slug))}}>{excludedTags.includes(g.slug)?'✓ 除外':'除外'}</button></div>)}</div><p>含める：{includedTags.length}件／除外：{excludedTags.length}件。未分類の作品は該当タグの有無を判断できないため、除外条件を選択した場合は表示しません。</p></details><label>映像化<select value={adaptationFilter} onChange={e=>setAdaptationFilter(e.target.value)}><option value="all">指定なし</option><option value="anime">公式確認済みのアニメ化</option><option value="live">公式確認済みの実写化</option></select></label></div>
               <label className="catalogue-search"><Search size={15} /><input value={catalogueQuery} onChange={(event) => setCatalogueQuery(event.target.value)} placeholder="作品名・作者名・出版社で絞り込み" /></label>
               <select value={catalogueGroup} onChange={(event) => setCatalogueGroup(event.target.value)} aria-label="ジャンル">

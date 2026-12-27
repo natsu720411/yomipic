@@ -26,7 +26,7 @@ export default function DiscoveryPanel({works, blocked, completedOnly, included,
   const result=tasteOverlap(works,seeds,friend)
   const changeSeeds=values=>{setSeeds(values);setDecided([]);track('yomipic_discovery_seed',{seed_count:values.length})}
   const decide=direction=>{if(!work)return;setDecided(prev=>[...prev,work.title]);if(direction==='like'){setLiked(prev=>[...new Set([...prev,work.title])]);if(!isSaved(work))onSave(work)}track('yomipic_discovery_swipe',{choice:direction})}
-  return <div className="yp-discovery-panel" id="favorite-discovery">
+  return <div className="yp-discovery-panel">
     <h3>好きな漫画から次の一冊を探す</h3><p>最大3作品の共通タグから提案します。読了・中断作品を除外します。</p>
     <TitlePicker works={works} selected={seeds} onChange={changeSeeds} label="好きな漫画を選ぶ"/>
     {seeds.length>0&&<><h4>あなたへのおすすめ</h4><div className="yp-recommendations">{ranked.map((w,i)=><article key={w.title}><a href={'/series/manga/'+encodeURIComponent(w.title)} onClick={e=>{e.preventDefault();onOpen(w)}}><strong>{i+1}. {w.title}</strong></a><small>共通条件：{w.shared.map(t=>tagNames.get(t)||t).join('・')}</small><button type="button" className="ghost-button" onClick={()=>compare(w)}>比較に追加・解除</button></article>)}</div>{!ranked.length&&<p>共通タグのある未読作品がありません。選択する作品や絞り込み条件を変えてください。</p>}<small>既存の編集タグに基づく候補です。作品全体の類似度や未確認の内容を保証するものではありません。</small></>}

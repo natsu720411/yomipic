@@ -1,7 +1,5 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App'
-import LegalPage from './LegalPage'
 import './styles.css'
 import './enhancements.css'
 
@@ -154,15 +152,13 @@ if ('PerformanceObserver' in window && !window.__yomipicVitalsInitialized) {
   } catch {}
 }
 
-root.replaceChildren()
-const isLegal = legalPaths.has(currentPath())
-
-ReactDOM.createRoot(root).render(
-  <React.StrictMode>
-    {isLegal ? <LegalPage /> : <App />}
-  </React.StrictMode>,
-)
-
+async function boot() {
+  const {default: Page}=legalPaths.has(currentPath())?await import('./LegalPage.jsx'):await import('./App.jsx')
+  root.replaceChildren()
+  ReactDOM.createRoot(root).render(<React.StrictMode><Page/></React.StrictMode>)
+}
+boot().catch(error=>{console.error('YomiPic startup failed',error)})
+ 
 let enhancementFrame = 0
 const observer = new MutationObserver(() => {
   if (enhancementFrame) return
@@ -170,3 +166,4 @@ const observer = new MutationObserver(() => {
 })
 observer.observe(root, { childList: true, subtree: true })
 requestAnimationFrame(enhanceFooterAndReviews)
+
