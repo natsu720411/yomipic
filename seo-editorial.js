@@ -1,6 +1,27 @@
 // Editorial reading guidance, not a sales ranking. Every pick is already in its
 // existing landing list; no new indexable URLs or externally fetched copy.
 export const editorialGuides = {
+  'theme/manga/games': {
+    title:'ゲーム漫画おすすめ｜対戦ゲーム・仮想世界・ゲーム制作｜ヨミピク',
+    intro:'ゲームを題材にした漫画を、プレイヤーの日常、仮想世界での冒険、ゲームを作る側の物語に分けて選べます。設定の違いから読みたい作品を探しましょう。',
+    picks:[['ハイスコアガール','ゲームを通じた交流や青春に興味がある人の候補に。'],['山田くんとLv999の恋をする','ゲームをきっかけにした人間関係や恋愛を読みたい人に。'],['チェイサーゲーム','遊ぶ側だけでなく、ゲーム制作の仕事にも興味がある人に。']],
+    related:[['theme/manga/fantasy','ファンタジー漫画'],['theme/manga/romance','恋愛漫画'],['theme/manga/manga-making','漫画制作・創作漫画']],
+    modified:'2026-12-28'
+  },
+  'theme/manga/girls': {
+    title:'少女・女性漫画おすすめ｜青春恋愛・仕事・人間関係から探す｜ヨミピク',
+    intro:'少女・女性漫画には恋愛だけでなく、仕事や自立、人との関わりを描く作品もあります。学園生活、社会人の暮らし、長い物語など、読みたい気分から選んでみましょう。',
+    picks:[['天使なんかじゃない','学園生活や青春の人間関係を楽しみたい人に。'],['逃げるは恥だが役に立つ','暮らしや仕事、関係性について考えたい人に。'],['BASARA','恋愛だけでなく長い物語や冒険にも興味がある人の候補に。']],
+    related:[['theme/manga/romance','恋愛漫画'],['theme/manga/youth','青春漫画'],['guide/manga/completed','完結漫画']],
+    modified:'2026-12-28'
+  },
+  'theme/manga/golf': {
+    title:'ゴルフ漫画おすすめ6作品｜成長・競技・ゴルフの楽しさ｜ヨミピク',
+    intro:'ゴルフ漫画を初めて読むなら、競技の駆け引き、練習と成長、人との出会いのどれを楽しみたいかで選ぶ方法があります。掲載6作品から好みの一冊を探せます。',
+    picks:[['ライジングインパクト','ゴルフに挑戦する選手の成長を読みたい人に。'],['DAN DOH!!','競技や練習を通して成長する物語を読みたい人に。'],['オーイ！とんぼ','ゴルフを通した人との出会いや人生にも関心がある人に。']],
+    related:[['theme/manga/sports','スポーツ漫画'],['theme/manga/youth','青春漫画'],['guide/manga/binge','一気読み漫画']],
+    modified:'2026-12-28'
+  },
   'guide/manga/binge': {
     title:'一気読みしたい漫画8選｜巻数・謎解き・読み応えで選ぶ｜ヨミピク',
     intro:'休日に読み進めたい漫画を選ぶなら、読み切れる巻数か、長編にじっくり浸りたいかを考えるのがおすすめ。完結済みだけを探すこともできます。',

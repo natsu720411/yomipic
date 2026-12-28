@@ -115,7 +115,7 @@ export const seoPages = [
   ...seriesPages,
 ].map(page => {
   const guide=editorialGuide(page.path)
-  return guide ? {...page,title:guide.title,description:guide.intro,modified:'2026-12-27'} : page
+  return guide ? {...page,title:guide.title,description:guide.intro,modified:guide.modified||'2026-12-27'} : page
 })
 
 // A series title is one URL segment, even if it contains a slash.
