@@ -89,7 +89,7 @@ test('targeted editorial guides reuse only existing pages and in-catalogue picks
   assert.ok(page,path)
   assert.equal(page.title,guide.title)
   assert.equal(page.description,guide.intro)
-  assert.equal(page.modified,'2026-12-27')
+  assert.equal(page.modified,guide.modified||'2026-12-27')
   const rows=editorialLandingRows(...path.split('/'))
   assert.equal(new Set(guide.picks.map(p=>p[0])).size,3)
   for(const [title,reason] of guide.picks){
@@ -102,7 +102,8 @@ test('targeted editorial guides reuse only existing pages and in-catalogue picks
    assert.ok(label.length>0)
   }
  }
- assert.ok(Object.keys(editorialGuides).length>=15)
+ for(const slug of ['games','girls','golf'])assert.equal(editorialGuides['theme/manga/'+slug].modified,'2026-12-28')
+ assert.ok(Object.keys(editorialGuides).length>=18)
 })
 
 test('GA4 page views target the existing ID, canonicalize routes and deduplicate filters',()=>{
