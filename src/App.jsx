@@ -1,6 +1,7 @@
 import { initialRankingWorks } from '../ranking-data.js'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { analyticsPage, safeSearchFields, trackGa4PageView, GA4_MEASUREMENT_ID } from './analytics.js'
+import { readingNote } from '../seo-reading-notes.js'
 import { homeSeo, publicSeoForPath, publicSeoForSeries, canonicalPath, seriesPages, popularSeries } from '../seo-pages.js'
 import { editorialLandingRows, preferredLandingWorks } from '../seo-static-data.js'
 import { editorialGuide, mangaEditions } from '../seo-editorial.js'
@@ -17,6 +18,16 @@ const classifiedGroups = mangaCatalogGroups.filter(group => group.slug !== archi
 const tagIndex=buildTagIndex([...classifiedGroups,...mangaDiscoveryThemes])
 const knownSearchTerms=new Set([...mangaCatalog.map(w=>w.title),...mangaCatalogGroups.map(g=>g.label),...mangaDiscoveryThemes.map(g=>g.label)])
 const DiscoveryPanel=lazy(()=>import('./DiscoveryPanel.jsx'))
+function ReadingNote({path, detail=false}) {
+  const note=readingNote(path)
+  if (!note) return null
+  return <section className={detail?'detail-guide-section':'content-section editorial-reading-guide'} data-reading-note={path}>
+    <h2>{note.heading}</h2><p>{note.copy}</p>
+    <nav className="editorial-related" aria-label="関連する作品・特集">{note.links.map(([target,label])=><a key={target} href={canonicalPath(publicSeoForPath('/'+target))}>{label}<ChevronRight size={14}/></a>)}</nav>
+    {note.source&&<p><a href={note.source[1]} target="_blank" rel="noopener noreferrer">{note.source[0]}</a></p>}
+  </section>
+}
+
 function DeferredDiscovery(props) {
   const anchor=useRef(null)
   const [ready,setReady]=useState(()=>window.location.hash==='#favorite-discovery')
@@ -348,7 +359,9 @@ function localMangaProfile(catalogue, library, progress) {
 }
 
 function catalogDetail(type, title) {
-  const curated = curatedSeriesInfo(type, title) || publicSeoForSeries(type,title)
+  const canonical=publicSeoForSeries(type,title)
+  title=canonical?.workTitle||title
+  const curated = curatedSeriesInfo(type, title) || canonical
   const catalog = type === 'manga' ? mangaCatalog.find(work => seriesKey(type, work.title) === seriesKey(type, title)) : null
   if (!curated && !catalog) return null
   return {id: 'catalog-' + encodeURIComponent(title), type, title, seriesTitle: title, author: curated?.author || madbByTitle.get(catalog?.title)?.author || '', genre: curated?.category || catalog?.category || (type === 'manga' ? '漫画' : '小説'), metadataStatus: 'pending'}
@@ -2928,6 +2941,9 @@ export default function App() {
           </nav>
         )}
 
+        {pageRoute.kind==='home'&&!hasSearched&&<ReadingNote path="" />}
+        {pageRoute.kind==='guide'&&editorialPath==='guide/manga/completed'&&<ReadingNote path={editorialPath}/>}
+        {pageRoute.kind==='ranking'&&pageRoute.type==='novel'&&<ReadingNote path="ranking/novel"/>}
         {activeEditorial && (
           <section className="content-section editorial-reading-guide" data-editorial-guide={editorialPath} aria-labelledby="editorial-reading-title">
             <h2 id="editorial-reading-title">読みたい内容から選ぶ3作品</h2>
@@ -2938,6 +2954,7 @@ export default function App() {
                 return <div key={title}><strong>{known?<a href={canonicalPath(known)}>{title}</a>:title}</strong><p>{reason}</p></div>
               })}
             </div>
+            {activeEditorial.selection&&<p>{activeEditorial.selection}</p>}
             <small>好みに合わせてヨミピクが選んだ候補です。売上順ではありません。</small>
             <nav aria-label="関連するテーマ" className="editorial-related">
               {activeEditorial.related.map(([path,label])=><a key={path} href={'/'+path}>{label}<ChevronRight size={14}/></a>)}
@@ -4026,6 +4043,7 @@ export default function App() {
               </div>
             </section>
 
+            <ReadingNote detail path={publicSeoForSeries(detailWork.type,detailWork.seriesTitle||detailWork.title)?.path || null}/>
             {(detailCompletedInfo || detailWork.description || detailCatalogInfo) && (
               <section className="detail-guide-section">
                 <div className="detail-section-head">

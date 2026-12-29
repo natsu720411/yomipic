@@ -4,11 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { staticSeoItems } from './seo-static-data.js'
+import { readingNote, legacyReadingAliases, recoveryRelease } from './seo-reading-notes.js'
 import { editorialGuide, mangaEditions } from './seo-editorial.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
-import { homeSeo, seoPages, seriesPages, canonicalPath } from './seo-pages.js'
+import { homeSeo, seoPages, seriesPages, canonicalPath, publicSeoForPath } from './seo-pages.js'
 import { compactBibliography } from './src/catalog-index.js'
 
 function escapeHtml(value) {
@@ -17,6 +18,12 @@ function escapeHtml(value) {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+}
+
+function readingSection(pagePath) {
+  const note=readingNote(pagePath)
+  if(!note)return ''
+  return `<section data-reading-note="${escapeHtml(pagePath)}" data-recovery-release="${recoveryRelease}" style="margin:24px 0;padding:18px;border:1px solid #e9e4ef;border-radius:16px"><h2>${escapeHtml(note.heading)}</h2><p>${escapeHtml(note.copy)}</p><ul>${note.links.map(([target,label])=>`<li><a href="${canonicalPath(publicSeoForPath('/'+target))}">${escapeHtml(label)}</a></li>`).join('')}</ul>${note.source?`<p><a href="${escapeHtml(note.source[1])}" rel="noopener noreferrer">${escapeHtml(note.source[0])}</a></p>`:''}</section>`
 }
 
 function pageType(page) {
@@ -98,7 +105,7 @@ function staticSeoPages() {
         .replace(/<meta\s+name="twitter:description"[\s\S]*?>/i,`<meta name="twitter:description" content="${escapeHtml(homeSeo.description)}" />`)
 
       const homeLinks = seoPages.filter(page => !page.path.startsWith('series/'))
-      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/guide/manga/binge">一気読み漫画</a>：読み応えと巻数から選ぶ。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section><nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
+      const homeFallback = `<main style="max-width:920px;margin:auto;padding:32px 20px;font-family:system-ui,sans-serif"><h1>漫画おすすめ・漫画診断｜好きな作品から探す</h1><p>${escapeHtml(homeSeo.description)}</p><section><h2>まずどんな漫画を読みたい？</h2><ul><li><a href="/guide/manga/completed">完結漫画100選・全巻数</a>：短い作品から長編まで比較。</li><li><a href="/guide/manga/binge">一気読み漫画</a>：読み応えと巻数から選ぶ。</li><li><a href="/theme/manga/hidden-power">実力を隠す主人公</a>：主人公の特徴から選ぶ。</li><li><a href="/theme/manga/basketball">バスケ漫画</a>・<a href="/series/manga/SLAM%20DUNK">SLAM DUNK</a>：スポーツ漫画を探す。</li><li><a href="/series/novel/わたしの幸せな結婚">わたしの幸せな結婚</a>：小説の作品情報。</li><li><a href="/series/manga/SPY%C3%97FAMILY">SPY×FAMILY</a>・<a href="/theme/manga/family">家族の漫画</a>：関連テーマから探す。</li></ul></section>${readingSection('')}<nav aria-label="漫画・小説の特集"><h2>ジャンル・目的から作品を探す</h2><ul style="line-height:1.8">${homeLinks.map(page=>`<li><a href="/${page.path}">${escapeHtml(page.title.replace(/｜ヨミピク$/,''))}</a></li>`).join('')}</ul></nav><p>検索・診断・本棚機能にはJavaScriptを使用します。</p></main>`
       fs.writeFileSync(indexPath,baseHtml.replace('<div id="root"></div>',`<div id="root">${homeFallback}</div>`))
       const appShell=baseHtml.replace(/<meta name="robots"[^>]*>/i,'<meta name="robots" content="noindex,follow" />')
         .replace(/<link rel="canonical"[^>]*>/i,'')
@@ -194,7 +201,7 @@ function staticSeoPages() {
           ? `<section style="margin-top:36px"><h2 style="font-size:22px;margin:0 0 16px">${escapeHtml(listTitle)}</h2><ol style="margin:0;padding-left:24px;display:grid;gap:10px;line-height:1.7">${items.map(([title, author, note]) => {const known=bookByTitle.get(title);const completed=pageType(page)==='manga'?completedByTitle.get(title):null;author=author||known?.author||'';note=note||(completed?completed.volumes+'・'+completed.category+'。'+completed.note:'');return `<li><strong>${indexedSeries.has(`series/${pageType(page)}/${title}`) ? `<a href="/series/${pageType(page)}/${encodeURIComponent(title)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</strong>${author ? ` <span style="color:#756d80">— ${escapeHtml(author)}</span>` : ''}${note ? `<div style="margin-top:3px;color:#756d80;font-size:13px">${escapeHtml(note)}</div>` : ''}</li>`}).join('')}</ol></section>`
           : ''
         const editorial=editorialGuide(page.path)
-        const editorialSection=editorial ? `<section data-editorial-guide="${escapeHtml(page.path)}" style="margin-top:24px;padding:18px;border:1px solid #e9e4ef;border-radius:16px"><h2 style="font-size:22px;margin:0 0 12px">読みたい内容から選ぶ3作品</h2><ul style="line-height:1.7;padding-left:20px">${editorial.picks.map(([title,reason])=>{const book=bookByTitle.get(title);return `<li><strong>${book?`<a href="${canonicalPath(book)}">${escapeHtml(title)}</a>`:escapeHtml(title)}</strong>：${escapeHtml(reason)}</li>`}).join('')}</ul><p>好みに合わせてヨミピクが選んだ候補です。売上順ではありません。</p><h3>関連するテーマ</h3><ul>${editorial.related.map(([path,label])=>`<li><a href="/${escapeHtml(path)}">${escapeHtml(label)}</a></li>`).join('')}</ul></section>` : ''
+        const editorialSection=editorial ? `<section data-editorial-guide="${escapeHtml(page.path)}" style="margin-top:24px;padding:18px;border:1px solid #e9e4ef;border-radius:16px"><h2 style="font-size:22px;margin:0 0 12px">読みたい内容から選ぶ3作品</h2><ul style="line-height:1.7;padding-left:20px">${editorial.picks.map(([title,reason])=>{const book=bookByTitle.get(title);return `<li><strong>${book?`<a href="${canonicalPath(book)}">${escapeHtml(title)}</a>`:escapeHtml(title)}</strong>：${escapeHtml(reason)}</li>`}).join('')}</ul><p>好みに合わせてヨミピクが選んだ候補です。売上順ではありません。</p>${editorial.selection?`<p>${escapeHtml(editorial.selection)}</p>`:''}<h3>関連するテーマ</h3><ul>${editorial.related.map(([path,label])=>`<li><a href="/${escapeHtml(path)}">${escapeHtml(label)}</a></li>`).join('')}</ul></section>` : ''
         const related = relatedLinks(page).filter(([url])=>!editorial?.related.some(([path])=>url==='/'+path))
           .map(([href, label]) => `<a href="${href}" style="display:inline-block;color:#6d28d9;font-weight:700;margin:0 14px 10px 0">${escapeHtml(label)}</a>`)
           .join('')
@@ -268,6 +275,7 @@ function staticSeoPages() {
             <p style="margin:0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(page.description)}</p>
             ${editorial?'':`<p style="margin:14px 0 0;max-width:800px;color:#625b6c;line-height:1.9;font-size:15px">${escapeHtml(extraCopy)}</p>`}
             ${editorialSection}
+            ${readingSection(page.path)}
             ${itemList}
             ${completedSupport}
             ${seriesSupport}
@@ -287,6 +295,12 @@ function staticSeoPages() {
         const outputDir = path.join(dist, page.path)
         fs.mkdirSync(outputDir, { recursive: true })
         fs.writeFileSync(path.join(outputDir, 'index.html'), html)
+      }
+      // Preserve a historically surfaced spelling without adding a second canonical URL.
+      for(const [alias,target] of Object.entries(legacyReadingAliases)){
+        const dir=path.join(dist,alias)
+        fs.mkdirSync(dir,{recursive:true})
+        fs.copyFileSync(path.join(dist,target,'index.html'),path.join(dir,'index.html'))
       }
       // Build-time checks: all generated landing pages must have unique canonical URLs and a usable HTML fallback.
       const auditPaths = ['', ...seoPages.map(page=>page.path)]

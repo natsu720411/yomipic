@@ -1,4 +1,4 @@
-import { seoPages, canonicalPath } from '../seo-pages.js'
+import { seoPages, canonicalPath, homeSeo } from '../seo-pages.js'
 
 function xmlEscape(value) {
   return String(value)
@@ -10,7 +10,7 @@ function xmlEscape(value) {
 }
 
 const STATIC_LASTMOD = '2026-10-06'
-const HOME_LASTMOD = '2026-12-27'
+const HOME_LASTMOD = homeSeo.modified
 function urlEntry(url, { lastmod, changefreq = 'weekly', priority = '0.8' } = {}) {
   return `  <url>\n    <loc>${xmlEscape(url)}</loc>\n    ${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
 }

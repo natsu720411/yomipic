@@ -21,3 +21,8 @@
 - 特集では選定作品を先に表示し、追加の書籍検索候補はボタンで閲覧できる。一般検索と既存の検索結果・本棚・比較・感想機能は保持する。
 - 週次監査の対象に更新特集と公開GA4タグの存在検査を加える。タグの存在はAnalyticsの実データ受信・管理権限を保証しない。管理画面のデータストリームと既存サービスアカウントのプロパティ閲覧権限が確認できたら、非公開監査側に数値プロパティIDを設定する。
 - 次回の確定データで検索順位・クリック・URL検査を同条件で比較する。登録を意図していない作品や利用案内のnoindexは維持する。
+
+### 2026-12-30 — Search recovery
+- Audited previously visible canonical routes; expanded editorial selection guidance for 36 theme and reading-guide pages, and added route-specific reading notes for 14 other pages. The historical half-width-exclamation URL for アカメが斬る！ serves the canonical HTML without adding a sitemap entry.
+- Added publisher links where confirmed, transparent selection criteria, and contextual internal links; the browser and pre-rendered HTML use the same data. No fabricated ratings, review counts, volume counts, or new indexable pages.
+- Build checks cover all existing canonical pages and the recovery content; the main-branch and weekly free HTTP audits verify the recovery pages, old alias, sitemap and intentional noindex routes. HTTP success does not demonstrate Google indexing. Assess actual search and inspection results separately in private monitoring.

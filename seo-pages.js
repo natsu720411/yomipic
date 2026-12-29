@@ -1,8 +1,10 @@
+import { readingNote, recoveryRelease } from './seo-reading-notes.js'
 import { editorialGuide } from './seo-editorial.js'
 import { completedMangaPicks, completedIntentGuides } from './completed-manga-data.js'
 import { mangaCatalog, mangaCatalogGroups, mangaDiscoveryThemes } from './manga-catalog-data.js'
 
 export const homeSeo = {
+  modified: recoveryRelease,
   title: '漫画おすすめ・漫画診断｜好きな作品・完結漫画から探す｜ヨミピク',
   description: '2,000作品から次に読む漫画を探す。好きな漫画を最大3作品選ぶおすすめ、ジャンル・主人公の特徴・完結状況・巻数の条件検索、3問診断、作品比較、本棚を無料で利用できます。',
 }
@@ -57,7 +59,10 @@ export const seriesPages = [
       .map((other) => other.title),
   })),
   ...baseSeriesPages,
-].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index)
+].filter((page, index, pages) => pages.findIndex((item) => item.path === page.path) === index).map(page => {
+  const note=readingNote(page.path)
+  return note ? {...page, title:note.title||page.title, description:note.description||page.description, modified:recoveryRelease} : page
+})
 
 const legacyMangaThemeSlugs = new Set(['romance','youth','fantasy','mystery','emotional','isekai','sports','horror'])
 const catalogThemePages = [...mangaCatalogGroups, ...mangaDiscoveryThemes]
@@ -115,7 +120,7 @@ export const seoPages = [
   ...seriesPages,
 ].map(page => {
   const guide=editorialGuide(page.path)
-  return guide ? {...page,title:guide.title,description:guide.intro,modified:guide.modified||'2026-12-27'} : page
+  return guide ? {...page,title:guide.title,description:guide.intro,modified:guide.modified||'2026-12-27'} : readingNote(page.path)&&!page.workTitle ? {...page,modified:recoveryRelease} : page
 })
 
 // A series title is one URL segment, even if it contains a slash.
